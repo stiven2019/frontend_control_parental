@@ -1,0 +1,70 @@
+/* Imagenes de cuentos (fondos y personajes recortados). Todo respeta prefers-reduced-motion. */
+.sp-root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #1c2b3a; isolation: isolate; }
+.sp-root.clear { background: transparent; }
+.sp-char.flip svg { transform: scaleX(-1); }
+.sp-char svg { display: block; filter: drop-shadow(0 8px 6px rgba(10, 20, 40, 0.3)); }
+.sp-bg { max-width: none; position: absolute; inset: -4%; width: 108%; height: 108%; object-fit: cover; will-change: transform; }
+.sp-bg.dark { filter: brightness(0.7) saturate(0.85); }
+@keyframes sp-cam-in { from { transform: scale(1); } to { transform: scale(1.09); } }
+@keyframes sp-cam-out { from { transform: scale(1.09); } to { transform: scale(1); } }
+@keyframes sp-cam-left { from { transform: scale(1.07) translateX(2%); } to { transform: scale(1.07) translateX(-2%); } }
+@keyframes sp-cam-right { from { transform: scale(1.07) translateX(-2%); } to { transform: scale(1.07) translateX(2%); } }
+.sp-cam-in { animation: sp-cam-in 20s ease-in-out infinite alternate; }
+.sp-cam-out { animation: sp-cam-out 20s ease-in-out infinite alternate; }
+.sp-cam-left { animation: sp-cam-left 22s ease-in-out infinite alternate; }
+.sp-cam-right { animation: sp-cam-right 22s ease-in-out infinite alternate; }
+.sp-shade { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, transparent 55%, rgba(20, 20, 50, 0.22) 100%); }
+
+.sp-char { position: absolute; z-index: 3; transform: translate(-50%, -92%); pointer-events: none; }
+.sp-char.center { transform: translate(-50%, -50%); }
+.sp-char img { display: block; height: 100%; width: auto; max-width: 100%; object-fit: contain; filter: drop-shadow(0 8px 6px rgba(10, 20, 40, 0.35)); transform-origin: 50% 90%; }
+.sp-char.flip img { transform: scaleX(-1); }
+.sp-svgchar { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+
+@keyframes sp-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3%); } }
+@keyframes sp-hop { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-9%); } }
+@keyframes sp-walk { 0%, 100% { transform: translateX(-2%) rotate(-1.5deg); } 50% { transform: translateX(2%) rotate(1.5deg) translateY(-1.5%); } }
+@keyframes sp-sleep { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.025, 0.985); } }
+@keyframes sp-swim { 0%, 100% { transform: translate(-1.5%, 0) rotate(-2deg); } 50% { transform: translate(1.5%, -3%) rotate(2deg); } }
+@keyframes sp-glow { 0%, 100% { filter: drop-shadow(0 0 4px rgba(255, 236, 140, 0.55)); transform: scale(1); } 50% { filter: drop-shadow(0 0 16px rgba(255, 236, 140, 0.95)); transform: scale(1.06); } }
+@keyframes sp-float { 0%, 100% { transform: translate(0, 0) rotate(-2deg); } 50% { transform: translate(2%, -5%) rotate(2deg); } }
+@keyframes sp-dance { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg) translateY(-3%); } }
+.sp-act-bob img { animation: sp-bob 3s ease-in-out infinite; }
+.sp-act-hop img { animation: sp-hop 2.6s ease-in-out infinite; }
+.sp-act-walk img, .sp-act-sway img { animation: sp-walk 3.2s ease-in-out infinite; }
+.sp-act-sleep img { animation: sp-sleep 4.2s ease-in-out infinite; }
+.sp-act-swim img { animation: sp-swim 4.6s ease-in-out infinite; }
+.sp-act-glow img { animation: sp-glow 3.2s ease-in-out infinite; }
+.sp-act-fly img, .sp-act-float img { animation: sp-float 4.8s ease-in-out infinite; }
+.sp-act-dance img { animation: sp-dance 1.8s ease-in-out infinite; }
+.sp-act-wave img { animation: sp-bob 2.4s ease-in-out infinite; }
+
+/* Particulas ambientales */
+.sp-fx { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+@keyframes sp-tw { 0%, 100% { opacity: 0.25; transform: scale(0.75) rotate(-8deg); } 50% { opacity: 1; transform: scale(1.1) rotate(8deg); } }
+@keyframes sp-ff { 0%, 100% { opacity: 0.15; transform: translate(0, 0); } 50% { opacity: 1; transform: translate(14px, -18px); } }
+@keyframes sp-rise { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 0.8; } 100% { transform: translateY(-110vh); opacity: 0; } }
+@keyframes sp-fall { 0% { transform: translateY(-10%); opacity: 0; } 10% { opacity: 0.9; } 100% { transform: translateY(1100%); opacity: 0.2; } }
+.sp-spark { position: absolute; width: 18px; height: 18px; animation: sp-tw 3s ease-in-out infinite; }
+.sp-firefly { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #fff7a8; box-shadow: 0 0 10px 4px rgba(255, 244, 150, 0.85); animation: sp-ff 5s ease-in-out infinite; }
+.sp-bubble { position: absolute; bottom: -12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.12)); border: 1px solid rgba(255, 255, 255, 0.5); animation: sp-rise 9s linear infinite; }
+.sp-snow { position: absolute; top: 0; width: 6px; height: 6px; border-radius: 50%; background: #fff; opacity: 0.85; animation: sp-fall 7s linear infinite; }
+
+/* Estilo Elegante */
+.sp-frame { border-radius: 1.6rem; overflow: hidden; border: 4px solid #fff; box-shadow: 0 16px 28px -14px rgba(31, 58, 74, 0.55); }
+.sp-arch { border-radius: 999px 999px 1.1rem 1.1rem; overflow: hidden; border: 5px solid #fff; box-shadow: 0 16px 28px -14px rgba(31, 58, 74, 0.55); }
+.sp-quote { font-style: italic; position: relative; background: #fff; border-radius: 1rem; padding: 0.7rem 1rem; box-shadow: 0 8px 16px -12px rgba(31, 58, 74, 0.5); }
+.sp-quote::before { content: ""; position: absolute; left: -4px; top: 12px; bottom: 12px; width: 3px; border-radius: 2px; background: #e1b56a; }
+
+/* Estilo Envolvente */
+.sp-glass { background: rgba(14, 38, 64, 0.62); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); border: 1px solid rgba(255, 255, 255, 0.3); box-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.5); color: #f4fbff; }
+.sp-badge { background: #ffc94d; color: #4a2a10; box-shadow: 0 3px 0 #d99a1d; }
+.sp-pol { position: absolute; background: #fff; padding: 6px 6px 20px; border-radius: 6px; box-shadow: 0 12px 20px -8px rgba(0, 0, 0, 0.55); }
+.sp-pol img { width: 100%; height: 100%; object-fit: cover; border-radius: 3px; display: block; }
+.sp-bubble-txt { background: #fff; color: #23415a; border-radius: 1.2rem 1.2rem 1.2rem 0.25rem; box-shadow: 0 10px 18px -8px rgba(0, 0, 0, 0.5); }
+
+.sp-root.still .sp-char img { animation: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-bg, .sp-char img, .sp-spark, .sp-firefly, .sp-bubble, .sp-snow { animation: none !important; }
+}

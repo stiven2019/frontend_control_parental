@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import AppLayout from '../components/AppLayout';
 import ModuleIcon from '../components/ModuleIcons';
 import StoryScene from '../components/stories/StoryScene';
+import StoryPicture from '../components/stories/PictureScene.jsx';
+import { StoryCover, StoryPage, StoryEnd, StyleSwitch, useStoryStyle } from '../components/stories/StoryLayouts';
 import { LoadingState, ErrorState } from '../components/States';
 import { PageHeader } from '../components/PageParts';
 import { api } from '../api/client';
@@ -32,7 +34,7 @@ export default function Stories() {
 // ------------------------------ Listado ------------------------------
 
 // Dibuja la portada animada solo cuando entra en pantalla (hay mas de 60 cuentos)
-function LazyCover({ story }) {
+function LazyCover({ story, style }) {
   const ref = useRef(null);
   const [show, setShow] = useState(false);
 
@@ -49,7 +51,9 @@ function LazyCover({ story }) {
 
   return (
     <div ref={ref} className="aspect-[4/3] w-full overflow-hidden bg-gradient-to-br from-primary-container to-lilac-container">
-      {show && <StoryScene scene={story.coverScene} uid={`cover-${story.slug}`} label={`Portada de ${story.title}`} still />}
+      {show && (style === 'clasico'
+        ? <StoryScene scene={story.coverScene} uid={`cover-${story.slug}`} label={`Portada de ${story.title}`} still />
+        : <StoryPicture scene={story.coverScene} seed={story.slug} uid={`cover-${story.slug}`} label={`Portada de ${story.title}`} still />)}
     </div>
   );
 }
@@ -62,6 +66,7 @@ const FILTERS = [
 ];
 
 function StoryList() {
+  const [style] = useStoryStyle();
   const [items, setItems] = useState(null);
   const [premium, setPremium] = useState(false);
   const [error, setError] = useState('');
@@ -152,7 +157,7 @@ function StoryList() {
           const body = (
             <>
               <div className="relative">
-                <LazyCover story={s} />
+                <LazyCover story={s} style={style} />
                 {s.free ? (
                   <span className="absolute top-3 left-3 px-3 py-1.5 rounded-full bg-secondary-container text-on-secondary-container text-xs font-bold shadow-sm">Gratis</span>
                 ) : s.locked ? (
@@ -202,8 +207,30 @@ function StoryList() {
 
 // ------------------------------ Lector tipo libro ------------------------------
 
+/** Puntos de avance. En cuentos largos muestra una ventana de 7 puntos para no empujar los botones fuera de la pantalla. */
+function PageDots({ total, page }) {
+  const MAX = 7;
+  let start = 0;
+  let end = total;
+  if (total > MAX) {
+    start = Math.min(Math.max(0, page - Math.floor(MAX / 2)), total - MAX);
+    end = start + MAX;
+  }
+  const idx = Array.from({ length: end - start }, (_, k) => start + k);
+  return (
+    <div className="flex items-center justify-center gap-1.5 min-w-0 flex-1" role="presentation">
+      {idx.map((i) => {
+        const edge = total > MAX && ((i === start && start > 0) || (i === end - 1 && end < total));
+        const cls = i === page ? 'w-6 bg-primary' : edge ? 'w-1 bg-primary/20' : 'w-2 bg-primary/30';
+        return <span key={i} className={`h-2 rounded-full shrink-0 transition-all ${cls}`} />;
+      })}
+    </div>
+  );
+}
+
 function StoryReader({ slug }) {
   const navigate = useNavigate();
+  const [style, setStyle] = useStoryStyle();
   const [story, setStory] = useState(null);
   const [error, setError] = useState('');
   const [needsPlan, setNeedsPlan] = useState(false);
@@ -341,12 +368,14 @@ function StoryReader({ slug }) {
         </div>
       </div>
 
+      <div className="max-w-4xl mx-auto"><StyleSwitch style={style} onChange={setStyle} /></div>
+
       <div className="book-stage max-w-4xl mx-auto" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <div className="rounded-lg bg-primary/15 p-2 sm:p-3 shadow-float">
           <div key={flipKey} className={`book-page rounded-md bg-[#fffdf8] overflow-hidden relative ${flipClass}`}>
-            {page === -1 && <Cover story={story} onOpen={open} />}
-            {current && <Spread story={story} page={current} index={page} total={total} />}
-            {page === total && <TheEnd story={story} onRestart={() => go(-1)} />}
+            {page === -1 && (style === 'clasico' ? <Cover story={story} onOpen={open} /> : <StoryCover story={story} style={style} onOpen={open} />)}
+            {current && (style === 'clasico' ? <Spread story={story} page={current} index={page} total={total} /> : <StoryPage story={story} page={current} index={page} total={total} style={style} />)}
+            {page === total && (style === 'clasico' ? <TheEnd story={story} onRestart={() => go(-1)} /> : <StoryEnd story={story} onRestart={() => go(-1)} />)}
             {flipKey > 0 && (
               <div key={`shade-${flipKey}`} aria-hidden="true" className={`book-shade absolute inset-0 pointer-events-none ${dir === 'next' ? 'bg-gradient-to-r' : 'bg-gradient-to-l'} from-black/35 via-transparent to-transparent`} />
             )}
@@ -355,16 +384,12 @@ function StoryReader({ slug }) {
         </div>
 
         {page >= 0 && page < total && (
-          <div className="mt-4 flex items-center justify-between gap-3">
-            <button type="button" onClick={() => go(page - 1)} className="btn-secondary !w-auto !px-6" aria-label="Página anterior">
+          <div className="mt-4 flex items-center justify-between gap-2 sm:gap-3">
+            <button type="button" onClick={() => go(page - 1)} className="btn-secondary !w-auto !px-5 sm:!px-6 shrink-0" aria-label="Página anterior">
               Anterior
             </button>
-            <div className="flex items-center gap-1.5" role="presentation">
-              {story.pages.map((_, i) => (
-                <span key={i} className={`h-2 rounded-full transition-all ${i === page ? 'w-6 bg-primary' : 'w-2 bg-primary/30'}`} />
-              ))}
-            </div>
-            <button type="button" onClick={() => go(page + 1)} className="btn-primary !w-auto !px-6" aria-label="Página siguiente">
+            <PageDots total={total} page={page} />
+            <button type="button" onClick={() => go(page + 1)} className="btn-primary !w-auto !px-5 sm:!px-6 shrink-0" aria-label="Página siguiente">
               {page === total - 1 ? 'Terminar' : 'Siguiente'}
             </button>
           </div>

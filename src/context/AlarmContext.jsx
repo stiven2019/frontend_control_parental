@@ -607,35 +607,11 @@ export function AlarmProvider({ children }) {
   useEffect(() => {
     if (!user) return;
 
-    // Código del Web Worker en Blob URL (resistente al throttling en segundo plano)
-    const workerScript = `
-      let checkTimer = null;
-      let pulseTimer = null;
-
-      self.onmessage = function(e) {
-        var data = e.data || {};
-        if (data.action === 'start_check') {
-          if (checkTimer) clearInterval(checkTimer);
-          checkTimer = setInterval(function() {
-            self.postMessage({ type: 'check_tick' });
-          }, data.interval || 12000);
-        } else if (data.action === 'stop_check') {
-          if (checkTimer) { clearInterval(checkTimer); checkTimer = null; }
-        } else if (data.action === 'start_alarm_pulse') {
-          if (pulseTimer) clearInterval(pulseTimer);
-          pulseTimer = setInterval(function() {
-            self.postMessage({ type: 'alarm_pulse' });
-          }, 2800);
-        } else if (data.action === 'stop_alarm_pulse') {
-          if (pulseTimer) { clearInterval(pulseTimer); pulseTimer = null; }
-        }
-      };
-    `;
-
+    // El Web Worker es un archivo del mismo origen (public/alarm-worker.js), no un Blob: la CSP usa worker-src 'self'.
     let worker = null;
     try {
-      const blob = new Blob([workerScript], { type: 'application/javascript' });
-      worker = new Worker(URL.createObjectURL(blob));
+      const base = (import.meta.env && import.meta.env.BASE_URL) || '/';
+      worker = new Worker(`${base}alarm-worker.js`);
       workerRef.current = worker;
 
       worker.onmessage = (e) => {

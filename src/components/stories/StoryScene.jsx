@@ -598,3 +598,23 @@ export default function StoryScene({ scene, label, uid = 'a', still = false }) {
     </svg>
   );
 }
+
+/** Un personaje dibujado en su propia cajita (se coloca como los recortes). Para animales sin recorte. */
+export function CharacterBox({ spec, uid = 'cb' }) {
+  if (!spec) return null;
+  const Comp = CHARACTERS[spec.type];
+  if (!Comp) return null;
+  const scale = CHARACTER_SCALE[spec.type] || 1.15;
+  return (
+    <svg className="ss-svg" viewBox="-70 -112 140 132" style={{ overflow: 'visible', height: '100%', width: 'auto' }} aria-hidden="true" focusable="false">
+      <Lighting id={uid} />
+      <g transform={`scale(${scale})`}>
+        <g className={`ss-act-${spec.action || 'bob'}`}>
+          <g className="ss-breathe">
+            <g filter={`url(#toon-${uid})`}><Comp action={spec.action} /></g>
+          </g>
+        </g>
+      </g>
+    </svg>
+  );
+}
