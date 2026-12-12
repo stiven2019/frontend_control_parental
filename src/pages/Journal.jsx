@@ -14,7 +14,7 @@ const getLocalDateStr = () => {
 };
 
 export default function Journal() {
-  const { isFamilyMember } = useAuth();
+  const { isFamilyMember, isPartnerLink } = useAuth();
   const [items, setItems] = useState(null);
   const [dashboard, setDashboard] = useState(null);
   const [showForm, setShowForm] = useState(false);
@@ -475,14 +475,16 @@ export default function Journal() {
                 >
                   <span>Editar</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => remove(entry.id)}
-                  className="pill-chip bg-surface-container hover:bg-error-container hover:text-error text-outline text-xs transition-colors flex items-center gap-1"
-                  title="Eliminar recuerdo"
-                >
-                  <span>Eliminar</span>
-                </button>
+                {!isPartnerLink && (
+                  <button
+                    type="button"
+                    onClick={() => remove(entry.id)}
+                    className="pill-chip bg-surface-container hover:bg-error-container hover:text-error text-outline text-xs transition-colors flex items-center gap-1"
+                    title="Eliminar recuerdo"
+                  >
+                    <span>Eliminar</span>
+                  </button>
+                )}
               </div>
             </div>
 

@@ -1,10 +1,15 @@
 import { useEffect, useState, useMemo } from 'react';
+import { formatInAppTz, nowInAppTzForInput, APP_TZ } from '../utils/dates';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { LoadingState } from '../components/States';
 import AdminActivityTab from '../components/admin/AdminActivityTab';
 import AdminExercisesTab from '../components/admin/AdminExercisesTab';
+
+// URL publica de la app (para botones de correos): configurable, por defecto el dominio actual
+const APP_URL = String(import.meta.env.VITE_PUBLIC_APP_URL || (typeof window !== 'undefined' ? window.location.origin : '')).replace(/\/+$/, '');
+const SUPPORT_WHATSAPP = String(import.meta.env.VITE_SUPPORT_WHATSAPP || '573122031777').replace(/\D/g, '');
 
 export default function AdminPanel() {
   const { user, logout, refreshUser } = useAuth();
@@ -45,7 +50,7 @@ export default function AdminPanel() {
   // Formulario Comprobante de Pago
   const [paymentForm, setPaymentForm] = useState({
     transactionNumber: '',
-    paymentDate: new Date().toISOString().slice(0, 16),
+    paymentDate: nowInAppTzForInput(),
     phone: '',
     userId: '',
     amount: 50000,
@@ -66,7 +71,7 @@ export default function AdminPanel() {
     subject: 'Aviso importante sobre tu cuenta en Mi Bebé',
     message: '',
     buttonText: 'Ir a Mi Bebé',
-    buttonUrl: 'https://mibebe.app',
+    buttonUrl: APP_URL,
   });
 
   // Formulario Bloqueo
@@ -276,7 +281,7 @@ export default function AdminPanel() {
         subject: template?.subject || `Información de tu suscripción en Mi Bebé`,
         message: template?.message || `Hola ${u.firstName},\n\nQueremos recordarte que estamos aquí para acompañarte en cada etapa de tu embarazo y cuidado infantil.\n\nSi necesitas asistencia o deseas renovar tu plan, responde a este correo.`,
         buttonText: template?.buttonText || 'Abrir Mi Bebé',
-        buttonUrl: template?.buttonUrl || 'https://mibebe.app',
+        buttonUrl: template?.buttonUrl || APP_URL,
       });
     } else {
       setEmailForm({
@@ -288,7 +293,7 @@ export default function AdminPanel() {
         subject: 'Aviso de vencimiento de tu suscripción en Mi Bebé',
         message: 'Queremos informarte que tu suscripción a Mi Bebé está próxima a finalizar. Puedes renovar transfiriendo por Nequi o Daviplata al 3122031777 para continuar disfrutando del seguimiento médico y álbum de recuerdos.',
         buttonText: 'Renovar por WhatsApp',
-        buttonUrl: 'https://wa.me/573122031777',
+        buttonUrl: `https://wa.me/${SUPPORT_WHATSAPP}`,
       });
     }
     setEmailModalOpen(true);
@@ -314,7 +319,7 @@ export default function AdminPanel() {
   const handleOpenPaymentModal = (u = null) => {
     setPaymentForm({
       transactionNumber: '',
-      paymentDate: new Date().toISOString().slice(0, 16),
+      paymentDate: nowInAppTzForInput(),
       phone: u?.phone || '',
       userId: u?.id || '',
       amount: 50000,
@@ -1481,7 +1486,7 @@ export default function AdminPanel() {
                     ${(eMetrics.thisMonthRevenue || 0).toLocaleString('es-CO')}
                   </div>
                   <p className="text-xs text-outline mt-2">
-                    Mes en curso ({new Date().toLocaleDateString('es-CO', { month: 'long', year: 'numeric' })})
+                    Mes en curso ({new Date().toLocaleDateString('es-CO', { month: 'long', year: 'numeric', timeZone: APP_TZ })})
                   </p>
                 </div>
 
@@ -1626,7 +1631,7 @@ export default function AdminPanel() {
                             {p.transactionNumber}
                           </td>
                           <td className="py-3.5 px-4 text-on-surface-variant text-xs">
-                            {new Date(p.paymentDate).toLocaleString('es-CO')}
+                            {formatInAppTz(p.paymentDate, { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' })}
                           </td>
                           <td className="py-3.5 px-4 font-semibold text-on-surface">
                             {p.phone}
@@ -1895,7 +1900,7 @@ export default function AdminPanel() {
                               {u.subscriptionExpiresAt ? (
                                 <div>
                                   <div className="font-semibold text-on-surface">
-                                    {new Date(u.subscriptionExpiresAt).toLocaleDateString('es-CO')}
+                                    {formatInAppTz(u.subscriptionExpiresAt, { day: 'numeric', month: 'numeric', year: 'numeric' })}
                                   </div>
                                   <div className="text-outline text-[11px]">
                                     {u.daysRemaining > 0
@@ -2117,7 +2122,7 @@ export default function AdminPanel() {
                             {p.transactionNumber}
                           </td>
                           <td className="py-3.5 px-4 text-xs text-on-surface">
-                            {new Date(p.paymentDate).toLocaleString('es-CO')}
+                            {formatInAppTz(p.paymentDate, { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' })}
                           </td>
                           <td className="py-3.5 px-4 font-semibold text-on-surface">
                             📞 {p.phone}
@@ -2219,7 +2224,7 @@ export default function AdminPanel() {
                         subject: 'Tu suscripción a Mi Bebé está por finalizar',
                         message: 'Hola! Notamos que tu plan en Mi Bebé está por finalizar. Para continuar disfrutando de tu carnet pediátrico, controles y fotos, transfiere por Nequi o Daviplata al 3122031777.',
                         buttonText: 'Renovar por WhatsApp',
-                        buttonUrl: 'https://wa.me/573122031777',
+                        buttonUrl: `https://wa.me/${SUPPORT_WHATSAPP}`,
                       });
                       setEmailModalOpen(true);
                     }}
@@ -2250,7 +2255,7 @@ export default function AdminPanel() {
                         subject: '¡Tu suscripción ha sido confirmada en Mi Bebé!',
                         message: '¡Excelente noticia! Hemos verificado tu comprobante exitosamente y tu suscripción a Mi Bebé está activa. Ya puedes disfrutar de todos tus módulos clínicos y carnet sin límites.',
                         buttonText: 'Abrir Mi Bebé',
-                        buttonUrl: 'https://mibebe.app/inicio',
+                        buttonUrl: `${APP_URL}/inicio`,
                       });
                       setEmailModalOpen(true);
                     }}
@@ -2281,7 +2286,7 @@ export default function AdminPanel() {
                         subject: 'Un saludo especial del equipo de Mi Bebé',
                         message: 'Esperamos que tú y tu bebé se encuentren muy bien. Recuerda registrar tus controles prenatales, consultar las curvas de crecimiento y tomar nota de cada momento especial.',
                         buttonText: 'Ir a mi Control',
-                        buttonUrl: 'https://mibebe.app/inicio',
+                        buttonUrl: `${APP_URL}/inicio`,
                       });
                       setEmailModalOpen(true);
                     }}

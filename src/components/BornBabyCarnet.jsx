@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { todayStr } from '../utils/dates';
+import { todayStr, localDay } from '../utils/dates';
 import {
   DEFAULT_VACCINES,
   DEVELOPMENT_MILESTONES,
@@ -83,7 +83,8 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
 
   // Calcular edad actual en meses y días de manera segura
   const rawBirthDate = baby?.birthDate;
-  let birthDateObj = rawBirthDate ? new Date(rawBirthDate) : new Date();
+  // birthDate es 'AAAA-MM-DD': se interpreta como dia local (evita mostrar el dia anterior en Colombia)
+  let birthDateObj = rawBirthDate ? localDay(rawBirthDate) : new Date();
   if (isNaN(birthDateObj.getTime())) {
     birthDateObj = new Date();
   }
@@ -126,7 +127,7 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
       else if (ageGroup === '12 meses') daysToAdd = 365;
       else if (ageGroup === '18 meses') daysToAdd = 545;
       base.setDate(base.getDate() + daysToAdd);
-      return base.toISOString().split('T')[0];
+      return todayStr(base);
     } catch {
       return todayStr();
     }
@@ -173,7 +174,7 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
       open: true,
       title: 'Próximo Control Pediátrico del Bebé',
       category: 'control_pediatrico',
-      date: nextMonth.toISOString().split('T')[0],
+      date: todayStr(nextMonth),
       time: '09:00',
       repeatRule: 'ninguna',
       notify: true,

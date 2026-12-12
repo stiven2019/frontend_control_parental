@@ -6,6 +6,8 @@ import ModuleIcon from "../components/ModuleIcons";
 import { api } from "../api/client";
 import { LullabyPlayer } from "../utils/lullaby";
 
+const SUPPORT_WHATSAPP = String(import.meta.env.VITE_SUPPORT_WHATSAPP || '573122031777').replace(/\D/g, '');
+
 const MODULES_INFO = [
   {
     id: "gestacion",
@@ -572,7 +574,7 @@ function GuestHome() {
   const whatsappMessage = encodeURIComponent(
     "¡Hola! Vengo desde la página de Explorar de Mi Bebé ❤️ y deseo conocer más sobre la activación de los planes de suscripción por Nequi/Daviplata.",
   );
-  const whatsappUrl = `https://wa.me/573122031777?text=${whatsappMessage}`;
+  const whatsappUrl = `https://wa.me/${SUPPORT_WHATSAPP}?text=${whatsappMessage}`;
 
   return (
     <>

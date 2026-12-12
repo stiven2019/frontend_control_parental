@@ -36,7 +36,9 @@ export function AuthProvider({ children }) {
     }
 
     try {
-      const { user } = await api.me();
+      const { user, token: renewedToken } = await api.me();
+      // El servidor renueva la sesion de usuarias activas (renovacion deslizante)
+      if (renewedToken) setToken(renewedToken);
       setUser(user);
       localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(user));
     } catch (err) {

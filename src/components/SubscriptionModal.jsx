@@ -3,6 +3,8 @@ import { useAuth } from '../context/AuthContext';
 import ModuleIcon from './ModuleIcons';
 import { SUBSCRIPTION_PLANS, MODULE_NAMES } from '../data/plans';
 
+const SUPPORT_WHATSAPP = String(import.meta.env.VITE_SUPPORT_WHATSAPP || '573122031777').replace(/\D/g, '');
+
 export { SUBSCRIPTION_PLANS, MODULE_NAMES };
 
 export default function SubscriptionModal({ isOpen, onClose, requestedModule }) {
@@ -31,7 +33,7 @@ export default function SubscriptionModal({ isOpen, onClose, requestedModule }) 
     'Adjunto mi comprobante de transferencia bancaria por Nequi/Daviplata para activar mi cuenta.'
   );
 
-  const whatsappUrl = `https://wa.me/573122031777?text=${whatsappMessage}`;
+  const whatsappUrl = `https://wa.me/${SUPPORT_WHATSAPP}?text=${whatsappMessage}`;
 
   return (
     <div

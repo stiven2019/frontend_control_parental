@@ -385,7 +385,8 @@ export default function Dashboard() {
 }
 
 function EventRow({ icon, tint, title, subtitle, date }) {
-  const formatted = new Date(date).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
+  // 'AAAA-MM-DD' como dia calendario local (new Date('AAAA-MM-DD') es medianoche UTC => dia anterior en Colombia)
+  const formatted = localDay(date).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
   return (
     <div className="card !p-4 flex items-center gap-4">
       <div className={`w-11 h-11 rounded-2xl ${tint} flex items-center justify-center shrink-0`}>
