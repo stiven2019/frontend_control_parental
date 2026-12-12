@@ -16,6 +16,7 @@ export default function AdminRegister() {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [setupToken, setSetupToken] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
   const [loading, setLoading] = useState(false);
@@ -47,8 +48,13 @@ export default function AdminRegister() {
     e.preventDefault();
     setError(null);
 
-    if (password.length < 8) {
-      setError('La contraseña de administrador debe tener al menos 8 caracteres.');
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+      setError('La contraseña de administrador debe tener al menos 8 caracteres y combinar letras y números.');
+      return;
+    }
+
+    if (!setupToken.trim()) {
+      setError('Ingresa el código de configuración definido en el servidor (ADMIN_SETUP_TOKEN).');
       return;
     }
 
@@ -67,6 +73,7 @@ export default function AdminRegister() {
         phone: phone.trim() || undefined,
         password,
         confirmPassword,
+        setupToken: setupToken.trim(),
       });
 
       if (!res.token || !res.user) {
@@ -310,6 +317,21 @@ export default function AdminRegister() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="••••••••••••"
+                  className="w-full bg-[#272027] border border-white/10 rounded-xl px-3.5 py-3 text-sm text-white placeholder:text-white/30 outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-white/70 mb-1.5">
+                  Código de configuración del servidor
+                </label>
+                <input
+                  type="password"
+                  required
+                  autoComplete="off"
+                  value={setupToken}
+                  onChange={(e) => setSetupToken(e.target.value)}
+                  placeholder="Valor de ADMIN_SETUP_TOKEN"
                   className="w-full bg-[#272027] border border-white/10 rounded-xl px-3.5 py-3 text-sm text-white placeholder:text-white/30 outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all font-mono"
                 />
               </div>

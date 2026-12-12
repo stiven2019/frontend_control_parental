@@ -466,6 +466,7 @@ export default function PartnerPage() {
                               month: 'short',
                               hour: '2-digit',
                               minute: '2-digit',
+                              timeZone: 'America/Bogota',
                             })}
                           </span>
                         )}

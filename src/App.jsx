@@ -1,48 +1,54 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { LoadingState } from "./components/States";
 import { AuthProvider } from "./context/AuthContext";
 import { AlarmProvider } from "./context/AlarmContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import SubscriptionGuard from "./components/SubscriptionGuard";
 import AdminGuard from "./components/AdminGuard";
 import ErrorBoundary from "./components/ErrorBoundary";
+import { ThemeProvider } from "./context/ThemeContext";
+import UsageTracker from "./components/UsageTracker";
+
+// Paginas cargadas bajo demanda (code splitting): el primer arranque descarga menos JavaScript.
+// Welcome, Login y NotFound se mantienen en el paquete inicial.
 
 import Welcome from "./pages/Welcome";
 import NotFound from "./pages/NotFound";
 import Login from "./pages/Login";
-import Register from "./pages/Register";
-import Onboarding from "./pages/Onboarding";
-import GuestExplore from "./pages/GuestExplore";
-import Dashboard from "./pages/Dashboard";
-import AdminPanel from "./pages/AdminPanel";
-import AdminLogin from "./pages/AdminLogin";
-import AdminRegister from "./pages/AdminRegister";
-import CalendarPage from "./pages/CalendarPage";
-import PregnancyTimeline from "./pages/PregnancyTimeline";
-import BabyPage from "./pages/BabyPage";
-import PostnatalCarnetPage from "./pages/PostnatalCarnetPage";
-import PartnerPage from "./pages/PartnerPage";
-import Album from "./pages/Album";
-import Journal from "./pages/Journal";
-import Symptoms from "./pages/Symptoms";
-import MedicalControls from "./pages/MedicalControls";
-import BabyGestationalControls from "./pages/BabyGestationalControls";
-import Medications from "./pages/Medications";
-import Reminders from "./pages/Reminders";
-import Documents from "./pages/Documents";
-import Countdown from "./pages/Countdown";
-import Profile from "./pages/Profile";
-import { MomCarePage, BabyCarePage } from "./pages/ContentPages";
-import BabyDevelopmentGuide from "./pages/BabyDevelopmentGuide";
-import TermsPage from "./pages/TermsPage";
-import EmotionalWellbeingPage from "./pages/EmotionalWellbeingPage";
-import ForgotPassword from "./pages/ForgotPassword";
-import ResetPassword from "./pages/ResetPassword";
-import FamilyLinkPage from "./pages/FamilyLinkPage";
-import Exercises from "./pages/Exercises";
-import Stories from './pages/Stories';
-import MemoryBook from "./pages/MemoryBook";
-import { ThemeProvider } from "./context/ThemeContext";
-import UsageTracker from "./components/UsageTracker";
+const Register = lazy(() => import("./pages/Register"));
+const Onboarding = lazy(() => import("./pages/Onboarding"));
+const GuestExplore = lazy(() => import("./pages/GuestExplore"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const AdminPanel = lazy(() => import("./pages/AdminPanel"));
+const AdminLogin = lazy(() => import("./pages/AdminLogin"));
+const AdminRegister = lazy(() => import("./pages/AdminRegister"));
+const CalendarPage = lazy(() => import("./pages/CalendarPage"));
+const PregnancyTimeline = lazy(() => import("./pages/PregnancyTimeline"));
+const BabyPage = lazy(() => import("./pages/BabyPage"));
+const PostnatalCarnetPage = lazy(() => import("./pages/PostnatalCarnetPage"));
+const PartnerPage = lazy(() => import("./pages/PartnerPage"));
+const Album = lazy(() => import("./pages/Album"));
+const Journal = lazy(() => import("./pages/Journal"));
+const Symptoms = lazy(() => import("./pages/Symptoms"));
+const MedicalControls = lazy(() => import("./pages/MedicalControls"));
+const BabyGestationalControls = lazy(() => import("./pages/BabyGestationalControls"));
+const Medications = lazy(() => import("./pages/Medications"));
+const Reminders = lazy(() => import("./pages/Reminders"));
+const Documents = lazy(() => import("./pages/Documents"));
+const Countdown = lazy(() => import("./pages/Countdown"));
+const Profile = lazy(() => import("./pages/Profile"));
+const MomCarePage = lazy(() => import("./pages/ContentPages").then((m) => ({ default: m.MomCarePage })));
+const BabyCarePage = lazy(() => import("./pages/ContentPages").then((m) => ({ default: m.BabyCarePage })));
+const BabyDevelopmentGuide = lazy(() => import("./pages/BabyDevelopmentGuide"));
+const TermsPage = lazy(() => import("./pages/TermsPage"));
+const EmotionalWellbeingPage = lazy(() => import("./pages/EmotionalWellbeingPage"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const FamilyLinkPage = lazy(() => import("./pages/FamilyLinkPage"));
+const Exercises = lazy(() => import("./pages/Exercises"));
+const Stories = lazy(() => import("./pages/Stories"));
+const MemoryBook = lazy(() => import("./pages/MemoryBook"));
 
 export default function App() {
   return (
@@ -52,6 +58,7 @@ export default function App() {
         <AlarmProvider>
           <UsageTracker />
           <ErrorBoundary>
+            <Suspense fallback={<LoadingState />}>
             <Routes>
               <Route path="/" element={<Welcome />} />
             <Route path="/iniciar-sesion" element={<Login />} />
@@ -414,6 +421,7 @@ export default function App() {
 
             <Route path="*" element={<NotFound />} />
           </Routes>
+            </Suspense>
         </ErrorBoundary>
       </AlarmProvider>
     </AuthProvider>

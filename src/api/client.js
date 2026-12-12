@@ -13,16 +13,17 @@ const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 
 import { compressImageIfPossible } from '../utils/imageOptimizer';
 
+// Reintento cuando falla una imagen: el mismo enlace como URL absoluta del dominio actual.
+// Antes se usaba http://<host>:9000, que en HTTPS provoca contenido mixto y exponia MinIO.
 export function getDirectMinioUrl(path) {
   if (!path) return '';
-  const mediaIdx = path.indexOf('/mibebe-media/');
-  const host = typeof window !== 'undefined' && window.location?.hostname ? window.location.hostname : 'localhost';
-  if (mediaIdx !== -1) {
-    const relativeMediaPath = path.substring(mediaIdx);
-    return `http://${host}:9000${relativeMediaPath}`;
+  const origin = typeof window !== 'undefined' && window.location?.origin ? window.location.origin : '';
+  if (path.startsWith('/api/media/')) {
+    return API_BASE ? `${API_BASE}${path}` : `${origin}${path}`;
   }
-  if (path.includes(':9000/')) {
-    return path.replace(/localhost:9000|127\.0\.0\.1:9000/, `${host}:9000`);
+  const mediaIdx = path.indexOf('/mibebe-media/');
+  if (mediaIdx !== -1) {
+    return `${origin}${path.substring(mediaIdx)}`;
   }
   return path;
 }
@@ -31,6 +32,12 @@ export function getFileUrl(path) {
   if (!path) return '';
   if (path.startsWith('data:') || path.startsWith('blob:')) {
     return path;
+  }
+
+  // Enlace firmado y temporal que entrega la API (/api/media/<clave>?exp=..&sig=..):
+  // los archivos ya no son publicos, solo se ven con este enlace.
+  if (path.startsWith('/api/media/')) {
+    return API_BASE ? `${API_BASE}${path}` : path;
   }
 
   // Si la URL apunta a MinIO (contiene el bucket /mibebe-media/)
@@ -201,7 +208,7 @@ export const api = {
   requestPasswordResetEmail: (payload) => request('/auth/forgot-password-email', { method: 'POST', body: payload, auth: false }),
   requestPasswordResetWhatsApp: (payload) => request('/auth/forgot-password-whatsapp', { method: 'POST', body: payload, auth: false }),
   resetPassword: (payload) => request('/auth/reset-password', { method: 'POST', body: payload, auth: false }),
-  deleteAccount: () => request('/auth/me', { method: 'DELETE' }),
+  deleteAccount: (password) => request('/auth/me', { method: 'DELETE', body: { password } }),
 
   // Recuerdo, actividad y ejercicios
   getMemoryBook: (tz) => request(`/recuerdo/resumen${tz ? `?tz=${encodeURIComponent(tz)}` : ''}`),

@@ -240,6 +240,8 @@ function PrivacySection({ logout, navigate }) {
   const [newPassword, setNewPassword] = useState('');
   const [msg, setMsg] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteError, setDeleteError] = useState('');
 
   const changePassword = async (e) => {
     e.preventDefault();
@@ -255,9 +257,18 @@ function PrivacySection({ logout, navigate }) {
   };
 
   const deleteAccount = async () => {
-    await api.deleteAccount();
-    logout();
-    navigate('/');
+    setDeleteError('');
+    if (!deletePassword) {
+      setDeleteError('Ingresa tu contraseña para confirmar.');
+      return;
+    }
+    try {
+      await api.deleteAccount(deletePassword);
+      logout();
+      navigate('/');
+    } catch (err) {
+      setDeleteError(err.message || 'No se pudo eliminar la cuenta.');
+    }
   };
 
   return (
@@ -294,9 +305,16 @@ function PrivacySection({ logout, navigate }) {
         {!confirmDelete ? (
           <button onClick={() => setConfirmDelete(true)} className="btn-ghost text-error">Eliminar mi cuenta</button>
         ) : (
-          <div className="flex gap-2">
-            <button onClick={deleteAccount} className="btn-primary bg-error">Sí, eliminar todo</button>
-            <button onClick={() => setConfirmDelete(false)} className="btn-secondary">Cancelar</button>
+          <div className="flex flex-col gap-3">
+            <div>
+              <label className="field-label">Confirma con tu contraseña</label>
+              <input type="password" autoComplete="current-password" className="input-field" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} />
+            </div>
+            {deleteError && <p className="font-body text-sm text-error">{deleteError}</p>}
+            <div className="flex gap-2">
+              <button onClick={deleteAccount} className="btn-primary bg-error">Sí, eliminar todo</button>
+              <button onClick={() => { setConfirmDelete(false); setDeletePassword(''); setDeleteError(''); }} className="btn-secondary">Cancelar</button>
+            </div>
           </div>
         )}
       </div>
@@ -619,6 +637,7 @@ function SubscriptionSection({ user, onOpenModal }) {
                     year: 'numeric',
                     month: 'long',
                     day: 'numeric',
+                    timeZone: 'America/Bogota',
                   })
                 : isVip
                 ? 'Vitalicia / VIP'
