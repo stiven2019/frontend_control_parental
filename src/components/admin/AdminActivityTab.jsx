@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../api/client';
+import ModuleIcon from '../ModuleIcons';
+import DeleteLogsSheet from './DeleteLogsSheet';
 import { MODULE_LABELS, ACTOR_LABELS, labelModule, labelActor, humanizeAction, formatDuration, formatDateTime } from './adminLabels';
 
 const PAGE_SIZE = 25;
@@ -52,6 +54,9 @@ export default function AdminActivityTab() {
   const [data, setData] = useState(null);
   const [listError, setListError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [notice, setNotice] = useState('');
+  const closeDelete = useCallback(() => setDeleting(false), []);
 
   const loadSummary = useCallback(async () => {
     setSummaryError('');
@@ -82,6 +87,13 @@ export default function AdminActivityTab() {
 
   useEffect(() => { loadSummary(); }, [loadSummary]);
   useEffect(() => { loadList(); }, [loadList]);
+
+  const onDeleted = (message) => {
+    setDeleting(false);
+    setNotice(message);
+    loadSummary();
+    if (page === 1) loadList(); else setPage(1);
+  };
 
   const applyFilters = (e) => {
     e.preventDefault();
@@ -138,7 +150,7 @@ export default function AdminActivityTab() {
             {(usage?.topUsers || []).length === 0 ? (
               <p className="font-body text-xs text-outline">Aun no hay tiempo de uso registrado.</p>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" role="region" aria-label="Tabla de cuentas" tabIndex={0}>
                 <table className="w-full text-left font-body text-xs">
                   <thead>
                     <tr className="text-on-surface-variant">
@@ -210,20 +222,24 @@ export default function AdminActivityTab() {
       </form>
 
       <div className="bg-white rounded-2xl shadow-cloud-sm border border-outline-variant/30 overflow-hidden">
-        <div className="px-4 py-3 flex items-center justify-between border-b border-outline-variant/30">
-          <h4 className="font-display text-sm font-semibold">Bitacora de acciones</h4>
-          <span className="font-body text-xs text-on-surface-variant">{data ? `${data.total} registros` : ''}</span>
+        <div className="px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-outline-variant/30">
+          <h4 className="font-display text-sm font-semibold">Bitácora de acciones</h4>
+          <button type="button" onClick={() => { setNotice(''); setDeleting(true); }} className="inline-flex items-center gap-2 min-h-10 px-4 rounded-full border border-error text-error text-sm font-semibold hover:bg-error-container">
+            <ModuleIcon name="trash" className="w-4 h-4" /> Eliminar por fechas
+          </button>
+          <span className="ml-auto font-body text-xs text-on-surface-variant">{data ? `${data.total} registros` : ''}</span>
         </div>
+        {notice && <p role="status" className="m-4 p-3.5 rounded-[22px] bg-secondary-container text-on-secondary-container text-sm font-semibold">{notice}</p>}
         {listError && <p role="alert" className="p-4 text-xs text-error">{listError}</p>}
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" role="region" aria-label="Tabla de acciones" tabIndex={0}>
           <table className="w-full text-left font-body text-xs">
             <thead className="bg-surface-low text-on-surface-variant">
               <tr>
                 <th className="py-2.5 px-4 font-semibold">Fecha</th>
                 <th className="py-2.5 px-3 font-semibold">Cuenta</th>
-                <th className="py-2.5 px-3 font-semibold">Quien</th>
-                <th className="py-2.5 px-3 font-semibold">Accion</th>
-                <th className="py-2.5 px-3 font-semibold">Modulo</th>
+                <th className="py-2.5 px-3 font-semibold">Quién</th>
+                <th className="py-2.5 px-3 font-semibold">Acción</th>
+                <th className="py-2.5 px-3 font-semibold">Módulo</th>
                 <th className="py-2.5 px-3 font-semibold">Estado</th>
                 <th className="py-2.5 px-3 font-semibold">IP</th>
               </tr>
@@ -271,6 +287,8 @@ export default function AdminActivityTab() {
           </div>
         )}
       </div>
+
+      <DeleteLogsSheet open={deleting} onClose={closeDelete} onDeleted={onDeleted} />
     </div>
   );
 }

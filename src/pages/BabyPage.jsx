@@ -6,6 +6,7 @@ import { LoadingState, ErrorState } from '../components/States';
 import { api, uploadFile, getFileUrl, getDirectMinioUrl } from '../api/client';
 import { testAlarmSound, stopAlarmLoop } from '../utils/soundAlarm';
 import { evaluateFetalHealth } from '../utils/healthEvaluations';
+import { babyDate, hasBabyReading, weekOn } from '../utils/controls';
 import FetalHealthModal from '../components/FetalHealthModal';
 import ModuleIcon from '../components/ModuleIcons';
 import { ClayIcon } from '../components/ui';
@@ -173,17 +174,13 @@ export default function BabyPage() {
     ? [...controls].sort((a, b) => new Date(b.date) - new Date(a.date))[0]
     : null;
 
-  const babyControls = controls.filter(
-    (c) => c.controlType === 'bebe' || c.fetalHeartRate || c.fetalWeightG || c.fetalAssessment
-  );
-  const latestBabyControl = babyControls.length > 0
-    ? [...babyControls].sort((a, b) => new Date(b.date) - new Date(a.date))[0]
-    : null;
+  const babyControls = controls.filter(hasBabyReading).sort((a, b) => babyDate(b).localeCompare(babyDate(a)));
+  const latestBabyControl = babyControls[0] || null;
 
-  const babyAssessment = latestBabyControl?.fetalAssessment || (latestBabyControl ? evaluateFetalHealth(latestBabyControl, {
-    week: latestBabyControl.gestationalWeek || status?.week,
-    probableDeliveryDate: pregnancy?.probableDeliveryDate,
-  }) : null);
+  const babyAssessment = latestBabyControl?.fetalAssessment || (latestBabyControl ? evaluateFetalHealth(
+    { ...latestBabyControl, gestationalWeek: weekOn(latestBabyControl, babyDate(latestBabyControl), pregnancy?.lastMenstrualPeriod) },
+    { week: status?.week, probableDeliveryDate: pregnancy?.probableDeliveryDate },
+  ) : null);
 
   // Formatear FPP
   const fppFormatted = pregnancy?.probableDeliveryDate

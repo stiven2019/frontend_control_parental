@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { todayStr } from '../utils/dates';
+import { babyDate, hasBabyReading, hasMomReading, weekOn } from '../utils/controls';
+import ControlForm from '../components/ControlForm';
 import { Link, useNavigate } from 'react-router-dom';
 import AppLayout from '../components/AppLayout';
 import { LoadingState, EmptyState } from '../components/States';
@@ -7,39 +8,15 @@ import { api } from '../api/client';
 import { evaluateFetalHealth } from '../utils/healthEvaluations';
 import FetalHealthModal from '../components/FetalHealthModal';
 
-const EMPTY_BABY_FORM = {
-  date: todayStr(),
-  time: '',
-  doctorName: '',
-  specialty: 'Obstetricia / Ecografía',
-  place: '',
-  reason: 'Ecografía y Control del Bebé',
-  controlType: 'bebe',
-  gestationalWeek: '',
-  fetalHeartRate: '',
-  fetalWeightG: '',
-  fetalLengthCm: '',
-  biparietalDiameterMm: '',
-  femurLengthMm: '',
-  abdominalCircumferenceMm: '',
-  amnioticFluid: 'normal',
-  fetalMovements: 'activo',
-  fetalPresentation: 'cefalica',
-  placentaMaturity: 'grado_1',
-  observations: '',
-  recommendations: '',
-  nextAppointment: '',
-};
-
 export default function BabyGestationalControls() {
   const navigate = useNavigate();
   const [controls, setControls] = useState([]);
   const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState(EMPTY_BABY_FORM);
+  const [editing, setEditing] = useState(null); // { control, open }
+  const [notice, setNotice] = useState('');
 
   // Modal de diagnóstico fetal
   const [activeAssessment, setActiveAssessment] = useState(null);
@@ -56,17 +33,12 @@ export default function BabyGestationalControls() {
 
       if (dashRes.status === 'fulfilled') {
         setDashboardData(dashRes.value);
-        if (dashRes.value?.status?.week && !form.gestationalWeek) {
-          setForm((f) => ({ ...f, gestationalWeek: dashRes.value.status.week }));
-        }
       }
 
       if (controlsRes.status === 'fulfilled') {
         const all = controlsRes.value?.items || [];
         // Filtrar controles que son del bebé o tienen métricas fetales
-        const babyControls = all.filter(
-          (c) => c.controlType === 'bebe' || c.fetalHeartRate || c.fetalWeightG || c.fetalAssessment
-        );
+        const babyControls = all.filter(hasBabyReading);
         setControls(babyControls);
       }
     } catch (err) {
@@ -81,55 +53,15 @@ export default function BabyGestationalControls() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const setField = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
+  const closeForm = () => { setShowForm(false); setEditing(null); };
+  const startEdit = (control, open = {}) => { setNotice(''); setEditing({ control, open }); setShowForm(true); };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSaving(true);
-    setError(null);
-
-    try {
-      const currentWeek = form.gestationalWeek || dashboardData?.status?.week || 28;
-      const cleanPayload = {
-        ...form,
-        controlType: 'bebe',
-        gestationalWeek: currentWeek ? Number(currentWeek) : null,
-        fetalHeartRate: form.fetalHeartRate ? Number(form.fetalHeartRate) : null,
-        fetalWeightG: form.fetalWeightG ? Number(form.fetalWeightG) : null,
-        fetalLengthCm: form.fetalLengthCm ? Number(form.fetalLengthCm) : null,
-        biparietalDiameterMm: form.biparietalDiameterMm ? Number(form.biparietalDiameterMm) : null,
-        femurLengthMm: form.femurLengthMm ? Number(form.femurLengthMm) : null,
-        abdominalCircumferenceMm: form.abdominalCircumferenceMm ? Number(form.abdominalCircumferenceMm) : null,
-        nextAppointment: form.nextAppointment || null,
-        time: form.time || null,
-      };
-
-      // Calcular evaluación y predicción médica de salud fetal
-      const assessment = evaluateFetalHealth(cleanPayload, {
-        week: currentWeek,
-        probableDeliveryDate: dashboardData?.pregnancy?.probableDeliveryDate,
-      });
-
-      cleanPayload.fetalAssessment = assessment;
-
-      await api.createControl(cleanPayload);
-
-      // Abrir modal de diagnóstico de inmediato
-      setActiveAssessment(assessment);
-      setModalOpen(true);
-
-      setShowForm(false);
-      setForm({
-        ...EMPTY_BABY_FORM,
-        gestationalWeek: currentWeek,
-      });
-
-      await loadData();
-    } catch (err) {
-      setError(err.message || 'No se pudo guardar el control del bebé.');
-    } finally {
-      setSaving(false);
-    }
+  const handleSaved = async ({ edited, maternal, fetal }) => {
+    closeForm();
+    setNotice(edited ? 'Cambios guardados.' : 'Control guardado.');
+    if (fetal) { setActiveAssessment(fetal); setModalOpen(true); }
+    else if (maternal) setNotice('Lectura de mamá guardada. Puedes ver su evaluación en Salud de Mamá.');
+    await loadData();
   };
 
   const removeControl = async (id) => {
@@ -142,12 +74,13 @@ export default function BabyGestationalControls() {
     }
   };
 
+  const assessmentOf = (ctrl) => ctrl.fetalAssessment || evaluateFetalHealth(
+    { ...ctrl, gestationalWeek: weekOn(ctrl, babyDate(ctrl), dashboardData?.pregnancy?.lastMenstrualPeriod) },
+    { week: dashboardData?.status?.week, probableDeliveryDate: dashboardData?.pregnancy?.probableDeliveryDate },
+  );
+
   const openExistingAssessment = (ctrl) => {
-    const assessment = ctrl.fetalAssessment || evaluateFetalHealth(ctrl, {
-      week: ctrl.gestationalWeek || dashboardData?.status?.week,
-      probableDeliveryDate: dashboardData?.pregnancy?.probableDeliveryDate,
-    });
-    setActiveAssessment(assessment);
+    setActiveAssessment(assessmentOf(ctrl));
     setModalOpen(true);
   };
 
@@ -159,13 +92,8 @@ export default function BabyGestationalControls() {
     );
   }
 
-  const latestControl = controls.length > 0
-    ? [...controls].sort((a, b) => new Date(b.date) - new Date(a.date))[0]
-    : null;
-
-  const latestAssessment = latestControl?.fetalAssessment || (latestControl ? evaluateFetalHealth(latestControl, {
-    week: latestControl.gestationalWeek || dashboardData?.status?.week,
-  }) : null);
+  const latestControl = [...controls].sort((a, b) => babyDate(b).localeCompare(babyDate(a)))[0] || null;
+  const latestAssessment = latestControl ? assessmentOf(latestControl) : null;
 
   return (
     <AppLayout>
@@ -201,7 +129,7 @@ export default function BabyGestationalControls() {
             <span>Gestación</span>
           </Link>
           <button
-            onClick={() => setShowForm((s) => !s)}
+            onClick={() => { setNotice(''); if (showForm) closeForm(); else setShowForm(true); }}
             className="btn-primary !w-auto !py-2 !px-4 text-xs font-semibold flex items-center gap-1.5 shadow-cloud-sm rounded-full"
           >
             <span>{showForm ? '✕ Cancelar' : '+ Control Bebé'}</span>
@@ -272,240 +200,33 @@ export default function BabyGestationalControls() {
               <span className="text-lg">📊</span>
               <p className="text-[10px] text-on-surface-variant font-medium mt-0.5">Percentil Hadlock</p>
               <p className="font-display font-bold text-sm sm:text-base text-primary">
-                P{latestAssessment.percentile || 50}
+                {latestAssessment.percentile ? `P${latestAssessment.percentile}` : 'Sin dato'}
               </p>
             </div>
             <div className="p-2.5 rounded-xl bg-white border border-outline-variant/20 text-center shadow-cloud-sm">
               <span className="text-lg">👶</span>
               <p className="text-[10px] text-on-surface-variant font-medium mt-0.5">Predicción al Nacer</p>
               <p className="font-display font-bold text-sm sm:text-base text-tertiary">
-                ~{(latestAssessment.birthWeightPredictionG / 1000).toFixed(2)} kg
+                {latestAssessment.birthWeightPredictionG ? `~${(latestAssessment.birthWeightPredictionG / 1000).toFixed(2)} kg` : 'Sin dato'}
               </p>
             </div>
           </div>
         </section>
       )}
 
-      {/* FORMULARIO DE REGISTRO DE CONTROL DEL BEBÉ */}
+      {notice && <p role="status" className="mb-4 p-3.5 rounded-[22px] bg-secondary-container text-on-secondary-container text-sm font-semibold">{notice}</p>}
+
       {showForm && (
-        <form onSubmit={handleSubmit} className="card mb-6 flex flex-col gap-4 border-2 border-primary/30 shadow-cloud animate-fade-in">
-          <div className="flex items-center justify-between pb-2 border-b border-surface-container">
-            <div className="flex items-center gap-2">
-              <span className="text-xl">🩺</span>
-              <h3 className="font-display text-lg font-bold text-on-surface">
-                Registrar Control Gestacional del Bebé
-              </h3>
-            </div>
-            <span className="text-xs text-primary font-semibold bg-primary-container/30 px-2.5 py-1 rounded-full">
-              Ecografía y Monitoreo Fetal
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="field-label">Fecha del control</label>
-              <input type="date" required className="input-field" value={form.date} onChange={setField('date')} />
-            </div>
-            <div>
-              <label className="field-label">Hora (opcional)</label>
-              <input type="time" className="input-field" value={form.time} onChange={setField('time')} />
-            </div>
-            <div>
-              <label className="field-label">Semana de gestación</label>
-              <input
-                type="number"
-                min="10"
-                max="43"
-                required
-                className="input-field"
-                placeholder="Ej. 28"
-                value={form.gestationalWeek}
-                onChange={setField('gestationalWeek')}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="field-label">Médico / Especialista</label>
-              <input className="input-field" placeholder="Dr(a). Nombre" value={form.doctorName} onChange={setField('doctorName')} />
-            </div>
-            <div>
-              <label className="field-label">Lugar / Centro Médico</label>
-              <input className="input-field" placeholder="Clínica / Centro de Ecografía" value={form.place} onChange={setField('place')} />
-            </div>
-          </div>
-
-          {/* MEDICIONES FETALES PRINCIPALES */}
-          <div className="p-3.5 bg-primary-container/15 rounded-xl border border-primary/20 space-y-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
-              <span>💓</span> Valores Cardiovasculares y Crecimiento Fetal
-            </span>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="field-label flex items-center justify-between">
-                  <span>FCF (Latidos por minuto)</span>
-                  <span className="text-[10px] text-primary">Normal: 120-160</span>
-                </label>
-                <input
-                  type="number"
-                  min="60"
-                  max="220"
-                  required
-                  placeholder="Ej. 142"
-                  className="input-field font-semibold text-rose-700"
-                  value={form.fetalHeartRate}
-                  onChange={setField('fetalHeartRate')}
-                />
-              </div>
-
-              <div>
-                <label className="field-label flex items-center justify-between">
-                  <span>Peso fetal estimado (g)</span>
-                  <span className="text-[10px] text-secondary">Ecografía</span>
-                </label>
-                <input
-                  type="number"
-                  min="10"
-                  max="6000"
-                  placeholder="Ej. 1250"
-                  className="input-field font-semibold text-secondary"
-                  value={form.fetalWeightG}
-                  onChange={setField('fetalWeightG')}
-                />
-              </div>
-
-              <div>
-                <label className="field-label flex items-center justify-between">
-                  <span>Longitud fetal (cm)</span>
-                  <span className="text-[10px] text-tertiary">Cabeza a talón</span>
-                </label>
-                <input
-                  type="number"
-                  step="0.1"
-                  min="5"
-                  max="60"
-                  placeholder="Ej. 37.5"
-                  className="input-field font-semibold text-tertiary"
-                  value={form.fetalLengthCm}
-                  onChange={setField('fetalLengthCm')}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* ENTORNO INTRAUTERINO Y ACTIVIDAD */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="field-label">Líquido Amniótico (ILA)</label>
-              <select className="input-field" value={form.amnioticFluid} onChange={setField('amnioticFluid')}>
-                <option value="normal">Adecuado / Normal (ILA 5-24 cm) ✅</option>
-                <option value="bajo">Disminuido (Oligohidramnios) ⚠️</option>
-                <option value="aumentado">Aumentado (Polihidramnios) ⚠️</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="field-label">Movimientos Fetales</label>
-              <select className="input-field" value={form.fetalMovements} onChange={setField('fetalMovements')}>
-                <option value="activo">Activo y vigoroso 🦶</option>
-                <option value="normal">Normal y constante</option>
-                <option value="disminuido">Disminuido ⚠️</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="field-label">Presentación Fetal</label>
-              <select className="input-field" value={form.fetalPresentation} onChange={setField('fetalPresentation')}>
-                <option value="cefalica">Cefálica (Cabeza abajo) 👶</option>
-                <option value="podalica">Podálica / De nalgas</option>
-                <option value="transversa">Transversa (Atravesado)</option>
-              </select>
-            </div>
-          </div>
-
-          {/* BIOMETRÍA ECOGRÁFICA COMPLEMENTARIA (OPCIONAL) */}
-          <details className="bg-surface-container/30 p-3 rounded-xl border border-surface-container text-xs">
-            <summary className="font-semibold text-on-surface cursor-pointer flex items-center justify-between">
-              <span>📐 Medidas biométricas ecográficas detalladas (DBP, LF, CA - Opcionales)</span>
-              <span className="text-primary text-xs">Desplegar</span>
-            </summary>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3 pt-2 border-t border-surface-container">
-              <div>
-                <label className="field-label">DBP (Diámetro Biparietal mm)</label>
-                <input
-                  type="number"
-                  step="0.1"
-                  placeholder="Ej. 72.5"
-                  className="input-field"
-                  value={form.biparietalDiameterMm}
-                  onChange={setField('biparietalDiameterMm')}
-                />
-              </div>
-              <div>
-                <label className="field-label">LF (Longitud Femur mm)</label>
-                <input
-                  type="number"
-                  step="0.1"
-                  placeholder="Ej. 53.0"
-                  className="input-field"
-                  value={form.femurLengthMm}
-                  onChange={setField('femurLengthMm')}
-                />
-              </div>
-              <div>
-                <label className="field-label">CA (Circunf. Abdominal mm)</label>
-                <input
-                  type="number"
-                  step="0.1"
-                  placeholder="Ej. 240.0"
-                  className="input-field"
-                  value={form.abdominalCircumferenceMm}
-                  onChange={setField('abdominalCircumferenceMm')}
-                />
-              </div>
-            </div>
-          </details>
-
-          <div>
-            <label className="field-label">Observaciones y hallazgos ecográficos</label>
-            <textarea
-              className="input-field"
-              rows={2}
-              placeholder="Ej. Perfil biofísico 8/8, anatomía fetal normal..."
-              value={form.observations}
-              onChange={setField('observations')}
-            />
-          </div>
-
-          <div>
-            <label className="field-label">Recomendaciones del especialista</label>
-            <textarea
-              className="input-field"
-              rows={2}
-              placeholder="Ej. Continuar vitaminas, próxima ecografía en semana 32..."
-              value={form.recommendations}
-              onChange={setField('recommendations')}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="field-label">Próxima cita / ecografía</label>
-              <input type="date" className="input-field" value={form.nextAppointment} onChange={setField('nextAppointment')} />
-            </div>
-            <div className="flex items-end">
-              <button
-                type="submit"
-                disabled={saving}
-                className="btn-primary w-full !py-3 font-semibold flex items-center justify-center gap-2"
-              >
-                <span>{saving ? 'Guardando y Evaluando...' : 'Guardar y Predecir Salud del Bebé ✨'}</span>
-              </button>
-            </div>
-          </div>
-        </form>
+        <ControlForm
+          key={editing ? `${editing.control.id}-${Object.keys(editing.open).join()}` : 'nuevo'}
+          control={editing?.control || null}
+          open={editing ? editing.open : { baby: true }}
+          pregnancy={dashboardData?.pregnancy}
+          week={dashboardData?.status?.week}
+          defaultReason="Ecografía y control del bebé"
+          onSaved={handleSaved}
+          onCancel={closeForm}
+        />
       )}
 
       {error && <p className="text-error text-sm font-body mb-4">{error}</p>}
@@ -534,10 +255,8 @@ export default function BabyGestationalControls() {
           </div>
 
           {controls.map((c) => {
-            const assessment = c.fetalAssessment || evaluateFetalHealth(c, {
-              week: c.gestationalWeek || dashboardData?.status?.week,
-            });
-            const formattedDate = new Date(`${c.date}T00:00:00`).toLocaleDateString('es-CO', {
+            const assessment = assessmentOf(c);
+            const formattedDate = new Date(`${babyDate(c)}T00:00:00`).toLocaleDateString('es-CO', {
               day: 'numeric',
               month: 'long',
               year: 'numeric',
@@ -549,19 +268,20 @@ export default function BabyGestationalControls() {
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="font-display font-bold text-base text-on-surface">
-                        Control del Bebé · Semana {c.gestationalWeek || 'N/R'}
+                        Control del Bebé · Semana {weekOn(c, babyDate(c), dashboardData?.pregnancy?.lastMenstrualPeriod) || 'sin dato'}
                       </span>
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${assessment.statusBadge}`}>
-                        {assessment.predictionTitle?.includes('Excelente') ? 'Óptimo 🌟' : 'Seguimiento ⚠️'}
+                        {assessment.level === 'optimo' ? 'Óptimo 🌟' : 'Seguimiento ⚠️'}
                       </span>
                     </div>
                     <p className="font-body text-xs text-on-surface-variant mt-0.5">
                       {formattedDate} {c.doctorName ? `· Dr(a). ${c.doctorName}` : ''} {c.place ? `· ${c.place}` : ''}
                     </p>
                   </div>
-                  <button onClick={() => removeControl(c.id)} className="px-2.5 py-1 rounded-full text-outline hover:text-error hover:bg-error-container/20 text-xs font-semibold transition-colors shrink-0">
-                    Eliminar
-                  </button>
+                  <div className="flex flex-wrap justify-end shrink-0 text-sm font-semibold">
+                    <button type="button" onClick={() => startEdit(c)} aria-label={`Editar control del ${formattedDate}`} className="min-h-10 px-3 rounded-full text-primary hover:bg-white/80">Editar</button>
+                    <button type="button" onClick={() => removeControl(c.id)} aria-label={`Eliminar control del ${formattedDate}`} className="min-h-10 px-3 rounded-full text-on-surface-variant hover:text-error hover:bg-white/80">Eliminar</button>
+                  </div>
                 </div>
 
                 {/* Métricas destacadas */}
@@ -581,11 +301,13 @@ export default function BabyGestationalControls() {
                       📏 Longitud: {c.fetalLengthCm} cm
                     </span>
                   )}
-                  <span className="pill-chip bg-primary-container/30 text-primary font-bold">
-                    📊 P{assessment.percentile || 50} (Hadlock)
-                  </span>
+                  {assessment.percentile > 0 && (
+                    <span className="pill-chip bg-primary-container/30 text-primary font-bold">
+                      📊 P{assessment.percentile} (Hadlock)
+                    </span>
+                  )}
                   <span className="pill-chip bg-surface-container text-on-surface-variant">
-                    Líquido: {c.amnioticFluid === 'normal' ? 'Normal' : c.amnioticFluid}
+                    Líquido: {{ normal: 'Normal', bajo: 'Disminuido', aumentado: 'Aumentado' }[c.amnioticFluid] || 'Sin dato'}
                   </span>
                 </div>
 
@@ -597,8 +319,11 @@ export default function BabyGestationalControls() {
 
                 <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-surface-container text-xs">
                   <span className="text-on-surface-variant bg-surface-container/50 px-3 py-1 rounded-full border border-surface-container/60">
-                    Predicción a término: <strong className="text-primary font-bold">~{(assessment.birthWeightPredictionG / 1000).toFixed(2)} kg</strong>
+                    Predicción a término: <strong className="text-primary font-bold">{assessment.birthWeightPredictionG ? `~${(assessment.birthWeightPredictionG / 1000).toFixed(2)} kg` : 'sin dato de peso'}</strong>
                   </span>
+                  {!hasMomReading(c) && (
+                    <button type="button" onClick={() => startEdit(c, { mom: true })} className="min-h-10 px-4 rounded-full text-sm font-semibold border border-primary text-primary hover:bg-white/80">Agregar lectura de mamá</button>
+                  )}
                   <button
                     onClick={() => openExistingAssessment(c)}
                     className="btn-secondary !w-auto !py-1.5 !px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 border border-primary/30 text-primary bg-primary-container/20 hover:bg-primary-container/40 rounded-full shadow-cloud-sm transition-all active:scale-95"

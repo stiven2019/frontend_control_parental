@@ -329,6 +329,8 @@ export const api = {
     return request(`/admin/actividad${q ? `?${q}` : ''}`);
   },
   getAdminActivitySummary: (days = 30) => request(`/admin/actividad/resumen?days=${encodeURIComponent(days)}`),
+  countAdminActivity: (range) => request(`/admin/actividad/conteo?${new URLSearchParams(range)}`),
+  deleteAdminActivity: (range) => request(`/admin/actividad?${new URLSearchParams(range)}`, { method: 'DELETE' }),
   listAdminExercises: () => request('/admin/ejercicios'),
   createAdminExercise: (payload) => request('/admin/ejercicios', { method: 'POST', body: payload }),
   updateAdminExercise: (id, payload) => request(`/admin/ejercicios/${id}`, { method: 'PUT', body: payload }),

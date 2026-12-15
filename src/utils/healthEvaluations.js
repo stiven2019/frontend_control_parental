@@ -273,9 +273,9 @@ export function evaluateFetalHealth(control, pregnancyContext = {}) {
   const fcf = control?.fetalHeartRate ? Number(control.fetalHeartRate) : null;
   const weightG = control?.fetalWeightG ? Number(control.fetalWeightG) : null;
   const lengthCm = control?.fetalLengthCm ? Number(control.fetalLengthCm) : null;
-  const amniotic = control?.amnioticFluid || 'normal';
-  const movements = control?.fetalMovements || 'activo';
-  const presentation = control?.fetalPresentation || 'cefalica';
+  const amniotic = control?.amnioticFluid || null;
+  const movements = control?.fetalMovements || null;
+  const presentation = control?.fetalPresentation || null;
   const placenta = control?.placentaMaturity || 'grado_1';
 
   let overallLevel = 'optimo'; // 'optimo' | 'atencion' | 'alerta'
@@ -433,7 +433,7 @@ export function evaluateFetalHealth(control, pregnancyContext = {}) {
       badge: 'Volumen Alto',
       detail: 'Volumen de líquido amniótico por encima de lo esperado. Se recomienda evaluar curvas de glucosa materna y deglución.',
     });
-  } else {
+  } else if (amniotic) {
     findings.push({
       label: 'Líquido Amniótico (ILA)',
       value: 'Adecuado y Normal',
@@ -455,7 +455,7 @@ export function evaluateFetalHealth(control, pregnancyContext = {}) {
       detail: 'Patrón de movimientos fetales reducido. Si notas menos de 10 movimientos en 2 horas tras comer, requiere evaluación médica.',
     });
     alerts.push('Movimientos fetales disminuidos. Come un refrigerio ligero, acuéstate de lado izquierdo y cuenta pataditas; consulta si persisten bajos.');
-  } else {
+  } else if (movements) {
     findings.push({
       label: 'Movimientos Fetales',
       value: movements === 'activo' ? 'Activo y Vigoroso 🦶' : 'Normal y Constante',
@@ -471,7 +471,7 @@ export function evaluateFetalHealth(control, pregnancyContext = {}) {
     podalica: 'Podálica / Pelviana (De nalgas o pies)',
     transversa: 'Transversa (Atravesado)',
   };
-  findings.push({
+  if (presentation) findings.push({
     label: 'Presentación Fetal',
     value: presentationMap[presentation] || presentation,
     status: 'optimo',

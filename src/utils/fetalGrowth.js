@@ -2,6 +2,7 @@
 // Contenido educativo y aproximado: no sustituye la ecografia ni el criterio del medico.
 import { FETAL_WEIGHT_PERCENTILES } from './healthEvaluations';
 import { localDay } from './dates';
+import { babyDate, weeksOn } from './controls';
 
 // Puntos de referencia (semana, peso g mediano, longitud cm). Semanas 4-10: valores promedio del desarrollo;
 // semanas 12-42: tabla percentil 50 del motor de evaluacion.
@@ -70,7 +71,7 @@ export function estimateFromControls({ controls = [], lmp, officialDueDate, toda
   if (todayWeeks === null) return null;
 
   const valid = (c) => c && c.date;
-  const sorted = controls.filter(valid).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const sorted = controls.filter(valid).sort((a, b) => babyDate(b).localeCompare(babyDate(a)));
   // Cada medida usa el control mas reciente que SI la registro: si un mes no se anoto el peso o la estatura,
   // se mantiene el ultimo dato conocido y sobre ese se sigue calculando.
   const lastWeightCtrl = sorted.find((c) => Number(c.fetalWeightG) > 0) || null;
@@ -91,7 +92,7 @@ export function estimateFromControls({ controls = [], lmp, officialDueDate, toda
   };
   if (!lastWeightCtrl && !lastLengthCtrl) return base;
 
-  const weeksAt = (c) => (Number(c.gestationalWeek) > 0 ? Number(c.gestationalWeek) : gestationalWeeksOn(lmp, c.date));
+  const weeksAt = (c) => weeksOn(c, babyDate(c), lmp);
 
   const out = { ...base, source: 'controles' };
   if (lastWeightCtrl) {
@@ -99,13 +100,13 @@ export function estimateFromControls({ controls = [], lmp, officialDueDate, toda
     const ratio = refAt.weightG > 0 ? clamp(Number(lastWeightCtrl.fetalWeightG) / refAt.weightG, 0.6, 1.5) : 1;
     out.weightG = Math.round(ref.weightG * ratio);
     out.lanePercent = Math.round((ratio - 1) * 100);
-    out.lastWeightDate = lastWeightCtrl.date;
+    out.lastWeightDate = babyDate(lastWeightCtrl);
   }
   if (lastLengthCtrl) {
     const refAt = referenceAt(weeksAt(lastLengthCtrl));
     const ratio = refAt.lengthCm > 0 ? clamp(Number(lastLengthCtrl.fetalLengthCm) / refAt.lengthCm, 0.7, 1.3) : 1;
     out.lengthCm = round1(ref.lengthCm * ratio);
-    out.lastLengthDate = lastLengthCtrl.date;
+    out.lastLengthDate = babyDate(lastLengthCtrl);
   }
   out.lastControlDate = [out.lastWeightDate, out.lastLengthDate].filter(Boolean).sort().pop();
 

@@ -166,8 +166,7 @@ export function Sheet({ open, onClose, title, children }) {
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-[rgba(31,26,46,.35)]" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={title ? titleId : undefined} tabIndex={-1}
-        className="w-full md:max-w-lg max-h-[88vh] overflow-y-auto rounded-t-[30px] md:rounded-[30px] p-5 pb-8 shadow-float outline-none"
-        style={{ background: 'var(--glass-strong)' }}>
+        className="w-full md:max-w-lg max-h-[88vh] overflow-y-auto rounded-t-[30px] md:rounded-[30px] p-5 pb-8 shadow-float outline-none bg-white">
         <div className="mx-auto mb-3 w-11 h-1.5 rounded-full bg-outline-variant md:hidden" aria-hidden="true" />
         {title && <h2 id={titleId} className="font-display text-xl font-semibold mb-3">{title}</h2>}
         {children}
