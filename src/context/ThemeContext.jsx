@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 const STORAGE_KEY = 'mibebe_theme';
 
 export const THEMES = [
+  { id: 'aurora', label: 'Aurora', description: 'Menta y rosa, el diseño principal', surface: '#dcf5f1', primary: '#b82a8c', container: '#fbe6f4', accent: '#dcf5f1' },
   { id: 'rosa', label: 'Rosa algodon', description: 'Calido y tierno', surface: '#fff8f8', primary: '#745662', container: '#fad2e1', accent: '#d1e7dd' },
   { id: 'menta', label: 'Menta suave', description: 'Fresco y tranquilo', surface: '#f3fbf7', primary: '#3d6b5b', container: '#c9ebdc', accent: '#fde1cf' },
   { id: 'cielo', label: 'Cielo bebe', description: 'Sereno y luminoso', surface: '#f5f9fe', primary: '#46688f', container: '#d2e4f8', accent: '#e5dcf7' },
@@ -19,9 +20,9 @@ const ThemeContext = createContext(null);
 function readStoredTheme() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    return VALID.has(saved) ? saved : 'rosa';
+    return VALID.has(saved) ? saved : 'aurora';
   } catch {
-    return 'rosa';
+    return 'aurora';
   }
 }
 

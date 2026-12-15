@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { localDay } from '../utils/dates';
+import { currentOccurrence } from '../utils/recurrence';
 import { Link, useNavigate } from 'react-router-dom';
 import AppLayout from '../components/AppLayout';
-import ProgressRing from '../components/ProgressRing';
+import { FetusOrb } from '../components/FetusViewer';
+import { ClayIcon, WeekDial } from '../components/ui';
+import MemoryCard from '../components/MemoryCard';
 import ModuleIcon from '../components/ModuleIcons';
 import { LoadingState, ErrorState } from '../components/States';
 import { api } from '../api/client';
@@ -10,13 +13,13 @@ import { useAuth } from '../context/AuthContext';
 import { hasModuleAccess } from '../components/SubscriptionGuard';
 import SubscriptionModal from '../components/SubscriptionModal';
 
-// Cada accion usa un icono de linea y un par de colores pastel (tile + texto)
+// Cada accion usa un icono de arcilla en el tono de su grupo (v2 Aurora)
 const T = {
-  pink: 'bg-primary-container text-on-primary-container',
-  mint: 'bg-secondary-container text-on-secondary-container',
-  blue: 'bg-tertiary-container text-on-tertiary-container',
-  peach: 'bg-peach-container text-on-peach-container',
-  lilac: 'bg-lilac-container text-on-lilac-container',
+  pink: 'rosa',
+  mint: 'aqua',
+  blue: 'lila',
+  peach: 'durazno',
+  lilac: 'lila',
 };
 
 const OWNER_QUICK_ACTIONS = [
@@ -35,12 +38,16 @@ const OWNER_QUICK_ACTIONS = [
   { to: '/diario', label: 'Diario', icon: 'book', bg: T.pink, moduleKey: 'diario' },
   { to: '/sintomas', label: 'Síntomas (Gratis)', icon: 'pulse', bg: T.mint },
   { to: '/guia-desarrollo', label: 'Guía desarrollo (Gratis)', icon: 'sprout', bg: T.peach },
+  { to: '/alimentos', label: 'Alimentos (Gratis)', icon: 'food', bg: T.pink },
+  { to: '/soporte', label: 'Soporte', icon: 'help', bg: T.blue },
 ];
 
 const FAMILIA_QUICK_ACTIONS = [
   { to: '/album', label: 'Álbum (Fotos)', icon: 'camera', bg: T.mint },
   { to: '/guia-desarrollo', label: 'Desarrollo Fetal', icon: 'sprout', bg: T.peach },
   { to: '/cuenta-regresiva', label: 'Cuenta Regresiva', icon: 'hourglass', bg: T.pink },
+  { to: '/alimentos', label: 'Alimentos', icon: 'food', bg: T.peach },
+  { to: '/soporte', label: 'Soporte', icon: 'help', bg: T.lilac },
 ];
 
 const PAPA_QUICK_ACTIONS = [
@@ -51,6 +58,8 @@ const PAPA_QUICK_ACTIONS = [
   { to: '/guia-desarrollo', label: 'Desarrollo Fetal', icon: 'sprout', bg: T.peach },
   { to: '/cuenta-regresiva', label: 'Cuenta Regresiva', icon: 'hourglass', bg: T.lilac },
   { to: '/papa', label: 'Perfil de Papá', icon: 'user', bg: T.pink },
+  { to: '/alimentos', label: 'Alimentos', icon: 'food', bg: T.peach },
+  { to: '/soporte', label: 'Soporte', icon: 'help', bg: T.lilac },
 ];
 
 export default function Dashboard() {
@@ -141,9 +150,9 @@ export default function Dashboard() {
               setSelectedLockedModule(null);
               setSubModalOpen(true);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-lilac-container text-on-lilac-container font-body text-xs font-bold shadow-cloud-sm hover:opacity-95 transition-opacity self-start sm:self-auto"
+            className="inline-flex items-center gap-2 min-h-11 pl-1.5 pr-4 rounded-full bg-white/85 border border-white text-on-surface font-body text-sm font-semibold shadow-cloud-sm hover:bg-white transition-colors self-start sm:self-auto"
           >
-            <ModuleIcon name="gem" className="w-4 h-4" />
+            <ClayIcon name="gem" tone="lila" size="sm" />
             <span>{isFreePlan ? 'Planes Mensuales' : 'Gestionar Plan'}</span>
           </button>
         )}
@@ -151,14 +160,14 @@ export default function Dashboard() {
 
       {/* Alerta Preventiva: Vencimiento en 1 semana (7 días) */}
       {isExpiringSoon && !isFamilyLink && (
-        <div className="mb-6 p-4 rounded-3xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-body flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-cloud-sm animate-fade-in">
+        <div className="mb-6 p-4 rounded-[22px] bg-amber-50/90 border border-amber-200 text-amber-900 text-xs font-body flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-cloud-sm animate-fade-in" role="status">
           <div className="flex items-center gap-3">
             <span className="w-10 h-10 rounded-full bg-amber-100 text-amber-800 flex items-center justify-center shrink-0"><ModuleIcon name="alert" className="w-5 h-5" /></span>
             <div>
-              <strong className="font-display text-sm font-bold text-amber-950 block">
+              <strong className="font-display text-sm font-semibold text-amber-950 block">
                 Tu suscripción a Mi Bebé vence en {daysLeft} días
               </strong>
-              <p className="text-[11.5px] text-amber-800 mt-0.5">
+              <p className="text-xs text-amber-800 mt-0.5">
                 Te enviamos un aviso preventivo a tu correo ({user?.email}). Renueva para mantener tu acceso continuo.
               </p>
             </div>
@@ -169,7 +178,7 @@ export default function Dashboard() {
               setSelectedLockedModule(null);
               setSubModalOpen(true);
             }}
-            className="btn-primary !py-2 !px-4 text-xs font-semibold shrink-0"
+            className="btn-primary !w-auto !py-2.5 !px-5 !text-sm shrink-0"
           >
             Renovar ahora
           </button>
@@ -178,14 +187,14 @@ export default function Dashboard() {
 
       {/* Alerta de Suscripción Vencida */}
       {isSubExpired && !isFamilyLink && (
-        <div className="mb-6 p-4 rounded-3xl bg-rose-50 border border-rose-200 text-rose-900 text-xs font-body flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-cloud-sm animate-fade-in">
+        <div className="mb-6 p-4 rounded-[22px] bg-rose-50/90 border border-rose-200 text-rose-900 text-xs font-body flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-cloud-sm animate-fade-in" role="status">
           <div className="flex items-center gap-3">
             <span className="w-10 h-10 rounded-full bg-rose-100 text-rose-800 flex items-center justify-center shrink-0"><ModuleIcon name="hourglass" className="w-5 h-5" /></span>
             <div>
-              <strong className="font-display text-sm font-bold text-rose-950 block">
+              <strong className="font-display text-sm font-semibold text-rose-950 block">
                 Tu suscripción mensual a Mi Bebé ha vencido
               </strong>
-              <p className="text-[11.5px] text-rose-800 mt-0.5">
+              <p className="text-xs text-rose-800 mt-0.5">
                 Tus ecografías y datos médicos continúan guardados de forma segura. Renueva tu plan para reactivar todos tus módulos.
               </p>
             </div>
@@ -196,90 +205,95 @@ export default function Dashboard() {
               setSelectedLockedModule(null);
               setSubModalOpen(true);
             }}
-            className="btn-primary !py-2 !px-4 text-xs font-semibold shrink-0"
+            className="btn-primary !w-auto !py-2.5 !px-5 !text-sm shrink-0"
           >
             Reactivar plan
           </button>
         </div>
       )}
 
-      {/* Tarjeta principal del embarazo */}
-      <section className="hero-card flex flex-col items-center text-center mb-6">
-        <ProgressRing percent={status.progressPercent} size={150} stroke={12} track="rgba(255,255,255,0.75)">
-          <div className="flex flex-col items-center">
-            <span className="font-body text-[11px] font-bold tracking-wide uppercase">Semana</span>
-            <span className="font-display text-4xl font-semibold leading-none text-primary">{status.week}</span>
-            <span className="font-body text-xs bg-white/70 rounded-full px-2 py-0.5 mt-1.5">
-              + {status.dayOfWeek} días
-            </span>
-          </div>
-        </ProgressRing>
+      {/* Tarjeta principal: dial de semanas con el bebé animado al centro */}
+      <section className="glass p-5 sm:p-7 mb-6 grid md:grid-cols-[minmax(0,320px)_1fr] gap-6 items-center" aria-label="Tu embarazo">
+        <WeekDial current={status.week} total={40} size={300} className="w-full">
+          <FetusOrb week={status.week} bubbles={4} className="w-[46%] mb-1.5" />
+          <span className="font-display text-lg font-semibold leading-tight">Semana {status.week}</span>
+          <span className="font-body text-xs text-on-surface-variant">+ {status.dayOfWeek} días</span>
+        </WeekDial>
 
-        <h2 className="font-display text-xl font-semibold mt-4">{status.trimesterLabel}</h2>
-
-        <div className="flex gap-3 mt-5 w-full">
-          <div className="flex-1 bg-white/75 rounded-3xl py-3.5 flex flex-col items-center">
-            <ModuleIcon name="hourglass" className="w-5 h-5 text-primary" />
-            <span className="font-body text-xs mt-1">Faltan</span>
-            <span className="font-body text-sm font-bold">{status.daysRemaining} días</span>
+        <div className="flex flex-col gap-4 min-w-0">
+          <div>
+            <p className="font-body text-sm text-on-surface-variant">{status.progressPercent}% del camino</p>
+            <h2 className="font-display text-2xl font-semibold mt-0.5">{status.trimesterLabel}</h2>
           </div>
-          <div className="flex-1 bg-white/75 rounded-3xl py-3.5 flex flex-col items-center">
-            <ModuleIcon name="calendar" className="w-5 h-5 text-primary" />
-            <span className="font-body text-xs mt-1">FPP</span>
-            <span className="font-body text-sm font-bold">{fpp}</span>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-[22px] bg-white/80 border border-white p-3.5 flex items-center gap-3 min-w-0">
+              <ClayIcon name="hourglass" tone="rosa" size="sm" />
+              <div className="min-w-0">
+                <p className="font-body text-xs text-on-surface-variant">Faltan</p>
+                <p className="font-display text-base font-semibold truncate">{status.daysRemaining} días</p>
+              </div>
+            </div>
+            <div className="rounded-[22px] bg-white/80 border border-white p-3.5 flex items-center gap-3 min-w-0">
+              <ClayIcon name="calendar" tone="aqua" size="sm" />
+              <div className="min-w-0">
+                <p className="font-body text-xs text-on-surface-variant">FPP</p>
+                <p className="font-display text-sm font-semibold leading-snug">{fpp}</p>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
+      {!isModuleLocked('album') && <MemoryCard linkToAlbum />}
+
       {/* Desarrollo semanal */}
-      <section className="card mb-6 !bg-peach-container/60">
-        <span className="font-body text-xs font-bold tracking-wide uppercase text-on-peach-container">
-          Desarrollo semanal
-        </span>
-        <p className="font-body text-base mt-2 mb-4">
+      <section className="glass p-5 sm:p-6 mb-6">
+        <div className="flex items-center gap-3 mb-3">
+          <ClayIcon name="sprout" tone="durazno" />
+          <h2 className="section-title">Desarrollo semanal</h2>
+        </div>
+        <p className="font-body text-base mb-4">
           Esta semana tu bebé tiene aproximadamente el tamaño de{' '}
           <strong>{weeklyDevelopment.size}</strong>.
         </p>
         <div className="grid grid-cols-2 gap-3 mb-4">
-          <div className="bg-white/80 rounded-3xl py-3 text-center">
+          <div className="rounded-[22px] bg-white/80 border border-white py-3 text-center">
             <p className="text-xs text-on-surface-variant">Longitud aprox.</p>
-            <p className="font-semibold">{weeklyDevelopment.lengthCm} cm</p>
+            <p className="font-display font-semibold">{weeklyDevelopment.lengthCm} cm</p>
           </div>
-          <div className="bg-white/80 rounded-3xl py-3 text-center">
+          <div className="rounded-[22px] bg-white/80 border border-white py-3 text-center">
             <p className="text-xs text-on-surface-variant">Peso aprox.</p>
-            <p className="font-semibold">{weeklyDevelopment.weightG} g</p>
+            <p className="font-display font-semibold">{weeklyDevelopment.weightG} g</p>
           </div>
         </div>
         <p className="font-body text-sm text-on-surface-variant mb-4">{weeklyDevelopment.note}</p>
         <Link
           to="/mi-embarazo"
           onClick={(e) => handleActionClick(e, { moduleKey: 'embarazo_timeline' })}
-          className="btn-secondary block text-center flex items-center justify-center gap-2"
+          className="btn-secondary gap-2"
         >
           <span>Ver desarrollo completo</span>
-          {isModuleLocked('embarazo_timeline') && <span title="Requiere suscripción"><ModuleIcon name="lock" className="w-4 h-4" /></span>}
+          {isModuleLocked('embarazo_timeline') && <span title="Requiere suscripción"><ModuleIcon name="lock" className="w-4 h-4" /><span className="sr-only">Requiere suscripción</span></span>}
         </Link>
       </section>
 
       {/* Bienestar Emocional Materno (Solo visible para Mamá) */}
       {!isFamilyLink && (
-        <section className="card mb-6 !bg-lilac-container/60 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <section className="glass p-5 sm:p-6 mb-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-start gap-3 text-center sm:text-left">
-            <span className="w-12 h-12 rounded-full bg-white text-primary flex items-center justify-center shrink-0 shadow-cloud-sm">
-              <ModuleIcon name="mind" className="w-6 h-6" />
-            </span>
+            <ClayIcon name="mind" tone="lila" />
             <div>
-              <div className="flex items-center gap-2 justify-center sm:justify-start">
-                <h3 className="font-display text-base font-bold text-on-surface">
+              <div className="flex items-center gap-2 justify-center sm:justify-start flex-wrap">
+                <h3 className="font-display text-base font-semibold text-on-surface">
                   ¿Cómo te sientes hoy, mamá?
                 </h3>
                 {isTestEmocionalLocked && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary text-white">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary text-on-primary">
                     <ModuleIcon name="lock" className="w-3 h-3" /> Suscripción
                   </span>
                 )}
               </div>
-              <p className="font-body text-xs text-on-surface-variant mt-0.5 leading-relaxed">
+              <p className="font-body text-sm text-on-surface-variant mt-0.5 leading-relaxed">
                 Evalúa tu estado emocional en 2 minutos y accede a tips asertivos para soltar culpas y cultivar calma.
               </p>
             </div>
@@ -291,7 +305,7 @@ export default function Dashboard() {
                 setSelectedLockedModule('test_emocional');
                 setSubModalOpen(true);
               }}
-              className="btn-primary !w-full sm:!w-auto !py-2.5 !px-5 text-xs font-semibold shrink-0 shadow-cloud-sm flex items-center justify-center gap-1.5"
+              className="btn-primary !w-full sm:!w-auto !py-3 !px-5 !text-sm shrink-0 gap-1.5"
             >
               <ModuleIcon name="lock" className="w-4 h-4" />
               <span>Desbloquear Test</span>
@@ -299,7 +313,7 @@ export default function Dashboard() {
           ) : (
             <Link
               to="/bienestar-emocional"
-              className="btn-primary !w-full sm:!w-auto !py-2.5 !px-5 text-xs font-semibold shrink-0 shadow-cloud-sm"
+              className="btn-primary !w-full sm:!w-auto !py-3 !px-5 !text-sm shrink-0"
             >
               Hacer Test Emocional
             </Link>
@@ -316,7 +330,7 @@ export default function Dashboard() {
               <EventRow icon="steth" tint={T.blue} title="Próximo control médico" subtitle={nextControl.doctorName} date={nextControl.nextAppointment} />
             )}
             {upcomingReminders?.map((r) => (
-              <EventRow key={r.id} icon="bell" tint={T.peach} title={r.title} subtitle={r.notes} date={r.date} />
+              <EventRow key={r.id} icon="bell" tint={T.peach} title={r.title} subtitle={r.notes} date={currentOccurrence(r).date} />
             ))}
           </div>
         </section>
@@ -325,7 +339,7 @@ export default function Dashboard() {
       {/* Acciones rápidas */}
       <section>
         <h3 className="section-title mb-3">Acciones rápidas</h3>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
           {quickActions.map((a) => {
             const isSubLocked = isModuleLocked(a.moduleKey);
             const isGestationLocked = a.to === '/carnet-bebe' && (!Boolean(data?.baby?.isBorn || (data?.status?.week && Number(data.status.week) >= 40)) || Boolean(data?.baby?.carnetLockedByAdmin));
@@ -341,30 +355,28 @@ export default function Dashboard() {
                   }
                   // Si solo es bloqueo gestacional, permite navegar para ver la pantalla de estado y activación
                 }}
-                className="relative card flex flex-col items-center gap-2 !p-5 hover:shadow-cloud transition-all group hover:scale-[1.02]"
+                className="relative glass flex flex-col items-center gap-2.5 p-4 sm:p-5 hover:shadow-cloud transition-shadow"
               >
                 {locked && (
                   <span
-                    className={`absolute top-2.5 right-2.5 w-6 h-6 rounded-full flex items-center justify-center ${
-                      isGestationLocked ? 'bg-amber-500/15 text-amber-700' : 'bg-primary/10 text-primary'
+                    className={`absolute top-2.5 right-2.5 w-7 h-7 rounded-full flex items-center justify-center bg-white shadow-cloud-sm ${
+                      isGestationLocked ? 'text-amber-700' : 'text-primary'
                     }`}
                     title={isGestationLocked ? 'Se habilita en semana 40 o nacimiento' : 'Plan requerido'}
                   >
-                    <ModuleIcon name="lock" className="w-3 h-3" />
+                    <ModuleIcon name="lock" className="w-3.5 h-3.5" />
                   </span>
                 )}
-                <div className={`w-12 h-12 rounded-2xl ${a.bg} flex items-center justify-center`}>
-                  <ModuleIcon name={a.icon} className="w-6 h-6" />
-                </div>
-                <span className="font-body text-sm font-bold text-center leading-snug">
+                <ClayIcon name={a.icon} tone={a.bg} size="lg" />
+                <span className="font-body text-sm font-semibold text-center leading-snug">
                   {a.label}
                 </span>
                 {isGestationLocked ? (
-                  <span className="text-[10px] text-amber-600 font-semibold">
+                  <span className="text-xs text-amber-800 font-semibold">
                     Sem. 40 o nacido
                   </span>
                 ) : locked ? (
-                  <span className="text-[10px] text-primary font-semibold">
+                  <span className="text-xs text-primary font-semibold">
                     Plan requerido
                   </span>
                 ) : null}
@@ -388,15 +400,13 @@ function EventRow({ icon, tint, title, subtitle, date }) {
   // 'AAAA-MM-DD' como dia calendario local (new Date('AAAA-MM-DD') es medianoche UTC => dia anterior en Colombia)
   const formatted = localDay(date).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' });
   return (
-    <div className="card !p-4 flex items-center gap-4">
-      <div className={`w-11 h-11 rounded-2xl ${tint} flex items-center justify-center shrink-0`}>
-        <ModuleIcon name={icon} className="w-5 h-5" />
-      </div>
+    <div className="glass p-4 flex items-center gap-4">
+      <ClayIcon name={icon} tone={tint} />
       <div className="flex-1 min-w-0">
-        <p className="font-body text-sm font-bold truncate">{title}</p>
+        <p className="font-body text-sm font-semibold truncate">{title}</p>
         {subtitle && <p className="font-body text-xs text-on-surface-variant truncate">{subtitle}</p>}
       </div>
-      <span className="font-body text-xs font-bold text-primary shrink-0">{formatted}</span>
+      <span className="shrink-0 px-3 py-1.5 rounded-full bg-primary-container text-on-primary-container font-body text-xs font-semibold">{formatted}</span>
     </div>
   );
 }

@@ -1,25 +1,28 @@
+import { lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import ModuleIcon from '../components/ModuleIcons';
+
+// Carga diferida: así el visor fetal no entra en el paquete inicial de la app
+const FetusOrb = lazy(() => import('../components/FetusViewer').then((m) => ({ default: m.FetusOrb })));
 
 export default function Welcome() {
   const navigate = useNavigate();
   const { continueAsGuest } = useAuth();
 
   return (
-    <div className="auth-shell min-h-screen bg-surface flex flex-col items-center justify-between px-6 py-10">
+    <div className="auth-shell min-h-screen flex flex-col items-center justify-between px-6 py-10">
       <div />
       <div className="w-full max-w-sm flex flex-col items-center text-center">
         <div className="relative w-56 h-56 mb-8">
-          <div className="absolute inset-0 rounded-full bg-gradient-to-br from-primary-container to-lilac-container shadow-cloud" />
-          <div className="absolute inset-6 rounded-full bg-white/70 flex items-center justify-center text-primary">
-            <ModuleIcon name="heart" className="w-20 h-20" strokeWidth={1.6} />
-          </div>
-          <span className="absolute -top-1 right-4 w-10 h-10 rounded-full bg-peach-container" aria-hidden="true" />
+          <div className="absolute inset-0 rounded-full shadow-cloud" style={{ backgroundImage: 'var(--grad-glow)', opacity: 0.35 }} aria-hidden="true" />
+          <Suspense fallback={<span className="absolute inset-5 rounded-full bg-white/50" aria-hidden="true" />}>
+            <FetusOrb week={32} bubbles={6} className="absolute inset-5" />
+          </Suspense>
+          <span className="absolute -top-1 right-4 w-10 h-10 rounded-full bg-white/80 shadow-cloud-sm" aria-hidden="true" />
           <span className="absolute bottom-3 -left-2 w-7 h-7 rounded-full bg-secondary-container" aria-hidden="true" />
         </div>
 
-        <h1 className="font-display text-4xl font-semibold text-primary mb-3">
+        <h1 className="font-display text-4xl font-bold text-on-surface mb-3">
           Mi Bebé
         </h1>
         <p className="font-body text-base text-on-surface-variant mb-10 max-w-xs">
@@ -28,19 +31,19 @@ export default function Welcome() {
 
         <div className="w-full flex flex-col gap-3">
           <button
-            className="btn-primary flex items-center justify-center text-center"
+            className="btn-primary"
             onClick={() => navigate('/iniciar-sesion')}
           >
             Iniciar sesión
           </button>
           <button
-            className="btn-secondary flex items-center justify-center text-center"
+            className="btn-secondary"
             onClick={() => navigate('/crear-cuenta')}
           >
             Crear mi cuenta
           </button>
           <button
-            className="btn-ghost flex items-center justify-center text-center"
+            className="btn-ghost"
             onClick={() => {
               continueAsGuest();
               navigate('/explorar');

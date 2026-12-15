@@ -202,9 +202,9 @@ export default function MedicalControls() {
         const nextDate = new Date(`${rawNext}T00:00:00`);
         const daysLeft = Math.max(0, Math.round((nextDate.getTime() - new Date(new Date().toDateString()).getTime()) / 86400000));
         return (
-          <section className="rounded-[30px] p-5 sm:p-6 mb-5 shadow-cloud bg-gradient-to-br from-tertiary-container to-lilac-container text-on-tertiary-container" aria-label="Próxima cita">
-            <p className="font-body text-xs font-bold uppercase tracking-[0.06em]">Próxima cita</p>
-            <p className="font-display text-2xl font-semibold leading-tight mt-1.5 text-on-surface first-letter:uppercase">
+          <section className="glass p-5 sm:p-6 mb-5 text-on-surface" aria-label="Próxima cita">
+            <p className="font-body text-sm font-semibold text-on-surface-variant">Próxima cita</p>
+            <p className="font-display text-2xl font-semibold leading-tight mt-1.5 text-on-surface first-letter:">
               {nextDate.toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })}
             </p>
             {(nextAppt.doctorName || nextAppt.place) && (
@@ -216,12 +216,12 @@ export default function MedicalControls() {
               {nextAppt.gestationalWeek && nextAppt.date && (() => {
                 const weeksAhead = Math.max(0, Math.round((nextDate.getTime() - new Date(`${String(nextAppt.date).split('T')[0]}T00:00:00`).getTime()) / (7 * 86400000)));
                 return (
-                  <span className="px-3.5 py-2 rounded-full bg-white/85 text-xs font-bold">
+                  <span className="px-3.5 py-2 rounded-full bg-primary-container text-on-primary-container text-xs font-semibold">
                     Semana {Number(nextAppt.gestationalWeek) + weeksAhead}
                   </span>
                 );
               })()}
-              <span className="px-3.5 py-2 rounded-full bg-white/85 text-xs font-bold">
+              <span className="px-3.5 py-2 rounded-full bg-primary-container text-on-primary-container text-xs font-semibold">
                 {daysLeft === 0 ? 'Es hoy' : daysLeft === 1 ? 'Falta 1 día' : `Faltan ${daysLeft} días`}
               </span>
             </div>
@@ -229,16 +229,16 @@ export default function MedicalControls() {
         );
       })()}
 
-      {error && <p className="text-error text-sm font-body mb-4">{error}</p>}
+      {error && <p className="text-error text-sm font-body mb-4" role="alert">{error}</p>}
 
       {/* FORMULARIO INTEGRAL DE CONTROL */}
       {showForm && (
         <form onSubmit={handleSubmit} className="card mb-6 flex flex-col gap-4 animate-fade-in">
-          <div className="flex items-center justify-between pb-2 border-b border-surface-container">
-            <h3 className="font-display text-lg font-bold text-on-surface flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-outline-variant/50">
+            <h3 className="font-display text-lg font-semibold text-on-surface flex items-center gap-2">
               <ModuleIcon name="steth" className="w-5 h-5 text-primary" /> Nuevo control prenatal
             </h3>
-            <span className="text-[11px] font-semibold text-primary bg-primary-container/30 px-2.5 py-1 rounded-full">
+            <span className="text-xs font-semibold text-primary bg-primary-container/30 px-2.5 py-1 rounded-full">
               Evaluación de Mamá y Bebé
             </span>
           </div>
@@ -246,16 +246,16 @@ export default function MedicalControls() {
           {/* DATOS DE LA CONSULTA */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="field-label">Fecha del control</label>
-              <input type="date" required className="input-field" value={form.date} onChange={setField('date')} />
+              <label htmlFor="ctl-fecha-del-control" className="field-label">Fecha del control</label>
+              <input id="ctl-fecha-del-control" type="date" required className="input-field" value={form.date} onChange={setField('date')} />
             </div>
             <div>
-              <label className="field-label">Hora (opcional)</label>
-              <input type="time" className="input-field" value={form.time} onChange={setField('time')} />
+              <label htmlFor="ctl-hora-opcional" className="field-label">Hora (opcional)</label>
+              <input id="ctl-hora-opcional" type="time" className="input-field" value={form.time} onChange={setField('time')} />
             </div>
             <div>
-              <label className="field-label">Semana de gestación</label>
-              <input
+              <label htmlFor="ctl-semana-de-gestacion" className="field-label">Semana de gestación</label>
+              <input id="ctl-semana-de-gestacion"
                 type="number"
                 min="1"
                 max="43"
@@ -269,23 +269,23 @@ export default function MedicalControls() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="field-label">Médico</label>
-              <input className="input-field" placeholder="Dr(a). Nombre" value={form.doctorName} onChange={setField('doctorName')} />
+              <label htmlFor="ctl-medico" className="field-label">Médico</label>
+              <input id="ctl-medico" className="input-field" placeholder="Dr(a). Nombre" value={form.doctorName} onChange={setField('doctorName')} />
             </div>
             <div>
-              <label className="field-label">Lugar / IPS</label>
-              <input className="input-field" placeholder="Clínica o consultorio" value={form.place} onChange={setField('place')} />
+              <label htmlFor="ctl-lugar-ips" className="field-label">Lugar / IPS</label>
+              <input id="ctl-lugar-ips" className="input-field" placeholder="Clínica o consultorio" value={form.place} onChange={setField('place')} />
             </div>
           </div>
 
           <div>
-            <label className="field-label">Motivo de consulta</label>
-            <input className="input-field" placeholder="Control prenatal mensual / Ecografía" value={form.reason} onChange={setField('reason')} />
+            <label htmlFor="ctl-motivo-de-consulta" className="field-label">Motivo de consulta</label>
+            <input id="ctl-motivo-de-consulta" className="input-field" placeholder="Control prenatal mensual / Ecografía" value={form.reason} onChange={setField('reason')} />
           </div>
 
           {/* SECCIÓN 1: SALUD DE MAMÁ */}
-          <div className="p-3.5 bg-surface-container/30 rounded-xl border border-outline-variant/30 space-y-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-on-surface flex items-center gap-1.5">
+          <div className="p-4 bg-white/60 rounded-[22px] border border-white space-y-3">
+            <span className="text-sm font-semibold text-on-surface flex items-center gap-1.5">
               <ModuleIcon name="heart" className="w-4 h-4" /> Valores y Signos de la Mamá
             </span>
 
@@ -293,7 +293,7 @@ export default function MedicalControls() {
               <div>
                 <label className="field-label flex items-center justify-between">
                   <span>Presión arterial</span>
-                  <span className="text-[10px] text-primary">Ej: 120/80</span>
+                  <span className="text-xs text-primary">Ej: 120/80</span>
                 </label>
                 <input
                   className="input-field font-semibold"
@@ -306,7 +306,7 @@ export default function MedicalControls() {
               <div>
                 <label className="field-label flex items-center justify-between">
                   <span>FC Mamá (lpm)</span>
-                  <span className="text-[10px] text-secondary">60 - 95</span>
+                  <span className="text-xs text-secondary">60 - 95</span>
                 </label>
                 <input
                   type="number"
@@ -322,7 +322,7 @@ export default function MedicalControls() {
               <div>
                 <label className="field-label flex items-center justify-between">
                   <span>Peso (kg)</span>
-                  <span className="text-[10px] text-tertiary">Ponderal</span>
+                  <span className="text-xs text-tertiary">Ponderal</span>
                 </label>
                 <input
                   type="number"
@@ -340,7 +340,7 @@ export default function MedicalControls() {
             <div>
               <label className="field-label flex items-center justify-between">
                 <span>Altura uterina (cm)</span>
-                <span className="text-[10px] text-on-surface-variant">Regla de McDonald</span>
+                <span className="text-xs text-on-surface-variant">Regla de McDonald</span>
               </label>
               <input
                 type="number"
@@ -356,19 +356,19 @@ export default function MedicalControls() {
           </div>
 
           {/* SECCIÓN 2: VALORES DEL BEBÉ EN GESTACIÓN */}
-          <div className="p-3.5 bg-primary-container/15 rounded-xl border border-primary/20 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
+          <div className="p-4 bg-primary-container/40 rounded-[22px] border border-white space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-1">
+              <span className="text-sm font-semibold text-on-primary-container flex items-center gap-1.5">
                 <ModuleIcon name="heart" className="w-4 h-4" /> Valores del Bebé en Gestación (Ecografía y FCF)
               </span>
-              <span className="text-[10px] text-primary font-semibold">Predicción Fetal</span>
+              <span className="text-xs text-primary font-semibold">Predicción Fetal</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="field-label flex items-center justify-between">
                   <span>FCF (Latidos del bebé)</span>
-                  <span className="text-[10px] text-rose-600 font-semibold">120-160 lpm</span>
+                  <span className="text-xs text-rose-600 font-semibold">120-160 lpm</span>
                 </label>
                 <input
                   type="number"
@@ -384,7 +384,7 @@ export default function MedicalControls() {
               <div>
                 <label className="field-label flex items-center justify-between">
                   <span>Peso fetal estimado (g)</span>
-                  <span className="text-[10px] text-secondary">Ecografía</span>
+                  <span className="text-xs text-secondary">Ecografía</span>
                 </label>
                 <input
                   type="number"
@@ -400,7 +400,7 @@ export default function MedicalControls() {
               <div>
                 <label className="field-label flex items-center justify-between">
                   <span>Longitud fetal (cm)</span>
-                  <span className="text-[10px] text-tertiary">Cabeza a talón</span>
+                  <span className="text-xs text-tertiary">Cabeza a talón</span>
                 </label>
                 <input
                   type="number"
@@ -417,8 +417,8 @@ export default function MedicalControls() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="field-label">Líquido Amniótico (ILA)</label>
-                <select className="input-field" value={form.amnioticFluid} onChange={setField('amnioticFluid')}>
+                <label htmlFor="ctl-liquido-amniotico-ila" className="field-label">Líquido Amniótico (ILA)</label>
+                <select id="ctl-liquido-amniotico-ila" className="input-field" value={form.amnioticFluid} onChange={setField('amnioticFluid')}>
                   <option value="normal">Adecuado / Normal </option>
                   <option value="bajo">Disminuido (Oligohidramnios) </option>
                   <option value="aumentado">Aumentado (Polihidramnios) </option>
@@ -426,8 +426,8 @@ export default function MedicalControls() {
               </div>
 
               <div>
-                <label className="field-label">Movimientos Fetales</label>
-                <select className="input-field" value={form.fetalMovements} onChange={setField('fetalMovements')}>
+                <label htmlFor="ctl-movimientos-fetales" className="field-label">Movimientos Fetales</label>
+                <select id="ctl-movimientos-fetales" className="input-field" value={form.fetalMovements} onChange={setField('fetalMovements')}>
                   <option value="activo">Activo y vigoroso </option>
                   <option value="normal">Normal y constante</option>
                   <option value="disminuido">Disminuido </option>
@@ -435,8 +435,8 @@ export default function MedicalControls() {
               </div>
 
               <div>
-                <label className="field-label">Presentación Fetal</label>
-                <select className="input-field" value={form.fetalPresentation} onChange={setField('fetalPresentation')}>
+                <label htmlFor="ctl-presentacion-fetal" className="field-label">Presentación Fetal</label>
+                <select id="ctl-presentacion-fetal" className="input-field" value={form.fetalPresentation} onChange={setField('fetalPresentation')}>
                   <option value="cefalica">Cefálica (Cabeza abajo) </option>
                   <option value="podalica">Podálica / De nalgas</option>
                   <option value="transversa">Transversa (Atravesado)</option>
@@ -446,19 +446,19 @@ export default function MedicalControls() {
           </div>
 
           <div>
-            <label className="field-label">Observaciones y hallazgos</label>
-            <textarea className="input-field" rows={2} placeholder="Comentarios del control..." value={form.observations} onChange={setField('observations')} />
+            <label htmlFor="ctl-observaciones-y-hallazgos" className="field-label">Observaciones y hallazgos</label>
+            <textarea id="ctl-observaciones-y-hallazgos" className="input-field" rows={2} placeholder="Comentarios del control..." value={form.observations} onChange={setField('observations')} />
           </div>
 
           <div>
-            <label className="field-label">Recomendaciones del médico</label>
-            <textarea className="input-field" rows={2} placeholder="Indicaciones médicas..." value={form.recommendations} onChange={setField('recommendations')} />
+            <label htmlFor="ctl-recomendaciones-del-medico" className="field-label">Recomendaciones del médico</label>
+            <textarea id="ctl-recomendaciones-del-medico" className="input-field" rows={2} placeholder="Indicaciones médicas..." value={form.recommendations} onChange={setField('recommendations')} />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="field-label">Próxima cita prenatal</label>
-              <input type="date" className="input-field" value={form.nextAppointment} onChange={setField('nextAppointment')} />
+              <label htmlFor="ctl-proxima-cita-prenatal" className="field-label">Próxima cita prenatal</label>
+              <input id="ctl-proxima-cita-prenatal" type="date" className="input-field" value={form.nextAppointment} onChange={setField('nextAppointment')} />
             </div>
             <div className="flex items-end">
               <button
@@ -475,7 +475,7 @@ export default function MedicalControls() {
 
       {/* FILTROS EN CHIPS */}
       {items.length > 0 && (
-        <div className="flex items-center gap-2 mb-4 overflow-x-auto pb-1 -mx-1 px-1" role="group" aria-label="Filtrar controles">
+        <div className="fv-strip flex items-center gap-2 mb-4 overflow-x-auto py-1 -mx-1 px-1" role="group" aria-label="Filtrar controles">
           {[
             { id: 'todos', label: `Todos (${items.length})` },
             { id: 'mama', label: 'Salud de mamá' },
@@ -486,8 +486,8 @@ export default function MedicalControls() {
               type="button"
               aria-pressed={filter === f.id}
               onClick={() => setFilter(f.id)}
-              className={`px-4 py-2.5 rounded-[20px] text-[13px] font-bold font-body whitespace-nowrap transition-colors active:scale-95 shadow-cloud-sm ${
-                filter === f.id ? 'bg-primary text-on-primary' : 'bg-white text-on-surface-variant'
+              className={`inline-flex items-center min-h-10 px-4 rounded-full text-sm font-semibold font-body whitespace-nowrap transition-colors ${
+                filter === f.id ? 'grad-primary shadow-cloud-sm' : 'bg-white/80 border border-white text-on-surface'
               }`}
             >
               {f.label}
@@ -497,7 +497,7 @@ export default function MedicalControls() {
       )}
 
       {items.length > 0 && (
-        <h2 className="font-display text-[19px] font-semibold mb-3">Historial de controles</h2>
+        <h2 className="section-title mb-3">Historial de controles</h2>
       )}
 
       {/* ESTADO VACÍO */}
@@ -543,20 +543,20 @@ export default function MedicalControls() {
           }
 
           return (
-            <div key={c.id} className="rounded-3xl bg-white px-4 py-4 shadow-cloud-sm hover:shadow-cloud transition-shadow">
+            <div key={c.id} className="glass p-4 sm:p-5">
               <div className="flex items-start justify-between gap-3 mb-1">
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-display font-bold text-base text-on-surface">
+                    <span className="font-display font-semibold text-base text-on-surface">
                       Control prenatal {c.gestationalWeek ? `· Sem ${c.gestationalWeek}` : ''}
                     </span>
                     {maternalAssessment && (
-                      <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${maternalAssessment.badgeColor}`}>
+                      <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${maternalAssessment.badgeColor}`}>
                         {maternalAssessment.level === 'optimo' ? 'Mamá óptima' : maternalAssessment.level === 'atencion' ? 'Mamá: monitoreo' : 'Mamá: alerta'}
                       </span>
                     )}
                     {fetalAssessment && (
-                      <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${fetalAssessment.statusBadge}`}>
+                      <span className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${fetalAssessment.statusBadge}`}>
                         {fetalAssessment.level === 'optimo' ? 'Bebé saludable' : 'Bebé: seguimiento'}
                       </span>
                     )}
@@ -570,8 +570,9 @@ export default function MedicalControls() {
                 <button
                   type="button"
                   onClick={() => remove(c.id)}
-                  className="px-2.5 py-1 rounded-lg text-outline hover:text-error hover:bg-error-container/20 text-xs font-semibold transition-colors shrink-0"
+                  className="min-h-10 px-3 rounded-full text-on-surface-variant hover:text-error hover:bg-white/80 text-sm font-semibold transition-colors shrink-0"
                   title="Eliminar control"
+                  aria-label="Eliminar control"
                 >
                   Eliminar
                 </button>
@@ -620,19 +621,19 @@ export default function MedicalControls() {
               </div>
 
               {c.observations && (
-                <p className="text-xs text-on-surface-variant bg-surface-container/30 p-2.5 rounded-xl border border-surface-container mb-3 leading-relaxed">
+                <p className="text-sm text-on-surface-variant bg-white/60 p-3 rounded-[18px] border border-white mb-3 leading-relaxed">
                   {c.observations}
                 </p>
               )}
 
               {/* BOTONES PRESENTABLES Y CONTENIDOS DENTRO DEL CARD */}
-              <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-surface-container mt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-outline-variant/50 mt-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   {hasMomData && (
                     <button
                       type="button"
                       onClick={() => openMaternalAssessment(c)}
-                      className="btn-secondary !w-auto !py-1.5 !px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 border border-primary/30 text-primary bg-primary-container/20 hover:bg-primary-container/40 rounded-full shadow-cloud-sm transition-all active:scale-95"
+                      className="inline-flex items-center gap-1.5 min-h-10 px-4 rounded-full text-sm font-semibold bg-primary-container text-on-primary-container hover:opacity-90 transition-opacity"
                     >
                       <ModuleIcon name="heart" className="w-4 h-4" />
                       <span>Salud de mamá</span>
@@ -642,7 +643,7 @@ export default function MedicalControls() {
                     <button
                       type="button"
                       onClick={() => openFetalAssessment(c)}
-                      className="btn-secondary !w-auto !py-1.5 !px-3.5 text-xs font-semibold inline-flex items-center gap-1.5 border border-secondary/30 text-secondary bg-secondary-container/20 hover:bg-secondary-container/40 rounded-full shadow-cloud-sm transition-all active:scale-95"
+                      className="inline-flex items-center gap-1.5 min-h-10 px-4 rounded-full text-sm font-semibold bg-secondary-container text-on-secondary-container hover:opacity-90 transition-opacity"
                     >
                       <ModuleIcon name="baby" className="w-4 h-4" />
                       <span>Pronóstico fetal</span>
@@ -651,7 +652,7 @@ export default function MedicalControls() {
                 </div>
 
                 {fetalAssessment && (
-                  <span className="text-[11px] font-medium text-on-surface-variant bg-surface-container/50 px-3 py-1 rounded-full border border-surface-container/60">
+                  <span className="text-xs font-medium text-on-surface-variant bg-surface-container/50 px-3 py-1 rounded-full border border-surface-container/60">
                     A término: <strong className="text-primary font-bold">~{(fetalAssessment.birthWeightPredictionG / 1000).toFixed(2)} kg</strong>
                   </span>
                 )}

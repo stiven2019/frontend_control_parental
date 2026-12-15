@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { todayStr } from '../utils/dates';
+import { formatDay, todayStr } from '../utils/dates';
+import { currentOccurrence, isRepeating } from '../utils/recurrence';
 import AppLayout from '../components/AppLayout';
 import { LoadingState, EmptyState } from '../components/States';
 import { api } from '../api/client';
@@ -92,9 +93,9 @@ export default function Reminders() {
     }
   };
 
-  const complete = async (id) => {
+  const complete = async (id, date) => {
     try {
-      await api.completeReminder(id);
+      await api.completeReminder(id, date);
       await load();
     } catch (err) {
       alert(err.message || 'Error al completar el recordatorio.');
@@ -277,6 +278,7 @@ export default function Reminders() {
           <div className="flex flex-col gap-3">
             {pending.map((r) => {
               const cat = CATEGORIES.find((c) => c.value === r.category) || CATEGORIES[CATEGORIES.length - 1];
+              const next = currentOccurrence(r);
               return (
                 <div key={r.id} className="card !p-4 flex items-center gap-4">
                   <span className={`w-11 h-11 rounded-2xl shrink-0 flex items-center justify-center ${cat.tint}`}>
@@ -285,13 +287,10 @@ export default function Reminders() {
                   <div className="flex-1 min-w-0">
                     <p className="font-body text-sm font-semibold text-on-surface truncate">{r.title}</p>
                     <p className="font-body text-xs text-on-surface-variant mt-0.5">
-                      {new Date(`${r.date}T00:00:00`).toLocaleDateString('es-CO', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                      {r.time ? ` · ${r.time.slice(0, 5)}` : ''}
-                      {r.repeatRule && r.repeatRule !== 'ninguna' ? ` · se repite ${r.repeatRule}` : ''}
+                      {next.attended ? 'Próximo: ' : ''}
+                      {formatDay(next.date, { day: 'numeric', month: 'short', year: 'numeric' })}
+                      {r.time ? `, ${r.time.slice(0, 5)}` : ''}
+                      {isRepeating(r) ? `, repetición ${r.repeatRule}` : ''}
                     </p>
                     {r.notes && (
                       <p className="font-body text-xs text-on-surface-variant/80 mt-1 italic line-clamp-1">
@@ -299,13 +298,15 @@ export default function Reminders() {
                       </p>
                     )}
                   </div>
-                  <button
-                    onClick={() => complete(r.id)}
-                    className="pill-chip bg-secondary-container text-on-secondary-container hover:opacity-80 shrink-0"
-                    title="Marcar como completado"
-                  >
-                    Hecho
-                  </button>
+                  {!next.attended && (
+                    <button
+                      onClick={() => complete(r.id, next.date)}
+                      className="pill-chip bg-secondary-container text-on-secondary-container hover:opacity-80 shrink-0"
+                      title={isRepeating(r) ? 'Marcar esta repetición como hecha' : 'Marcar como completado'}
+                    >
+                      Hecho
+                    </button>
+                  )}
                   <button
                     onClick={() => remove(r.id)}
                     className="w-8 h-8 rounded-full hover:bg-surface-container flex items-center justify-center text-outline hover:text-error shrink-0"

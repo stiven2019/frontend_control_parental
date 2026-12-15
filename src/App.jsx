@@ -48,6 +48,8 @@ const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const FamilyLinkPage = lazy(() => import("./pages/FamilyLinkPage"));
 const Exercises = lazy(() => import("./pages/Exercises"));
 const Stories = lazy(() => import("./pages/Stories"));
+const Foods = lazy(() => import("./pages/Foods"));
+const Support = lazy(() => import("./pages/Support"));
 const MemoryBook = lazy(() => import("./pages/MemoryBook"));
 
 export default function App() {
@@ -67,6 +69,8 @@ export default function App() {
             <Route path="/restablecer-contrasena" element={<ResetPassword />} />
             <Route path="/vincular" element={<FamilyLinkPage />} />
             <Route path="/terminos-y-condiciones" element={<TermsPage />} />
+            <Route path="/soporte" element={<Support />} />
+            <Route path="/alimentos" element={<ProtectedRoute><Foods /></ProtectedRoute>} />
             <Route path="/explorar/*" element={<GuestExplore />} />
 
             <Route

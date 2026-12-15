@@ -31,10 +31,8 @@ export default function AppLayout({ children }) {
   };
 
   return (
-    <div className="relative min-h-screen bg-surface md:flex overflow-x-clip">
-      {/* Circulos decorativos suaves (Nube suave) */}
-      <div aria-hidden="true" className="pointer-events-none absolute -top-24 -right-20 w-72 h-72 rounded-full bg-primary-container opacity-60 md:hidden" />
-      <div aria-hidden="true" className="pointer-events-none absolute top-[38%] -left-28 w-64 h-64 rounded-full bg-lilac-container opacity-40 md:hidden" />
+    <div className="relative min-h-screen md:flex overflow-x-clip">
+      {/* El fondo lo pinta body::before con el degradado del tema (v2 Aurora) */}
 
       <AppNav />
       <main className="relative flex-1 min-w-0 flex flex-col">
@@ -43,10 +41,10 @@ export default function AppLayout({ children }) {
           <div className="md:hidden flex items-center gap-2.5">
             {isHome ? (
               <>
-                <span className="w-10 h-10 rounded-full bg-white text-primary flex items-center justify-center shadow-cloud-sm">
+                <span className="w-10 h-10 rounded-full grad-primary flex items-center justify-center shadow-cloud-sm" style={{ backgroundImage: 'var(--grad-glow)' }}>
                   <BrandHeart />
                 </span>
-                <span className="font-display text-lg font-semibold text-primary">Mi Bebé</span>
+                <span className="font-display text-lg font-bold text-on-surface">Mi Bebé</span>
               </>
             ) : (
               <button type="button" onClick={goBack} aria-label="Volver" className="icon-btn">

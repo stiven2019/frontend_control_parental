@@ -165,7 +165,7 @@ export default function Journal() {
       <AppLayout>
         <div className="card text-center p-8 max-w-md mx-auto my-12 shadow-cloud flex flex-col items-center">
           <span className="w-16 h-16 rounded-full bg-lilac-container text-on-lilac-container flex items-center justify-center mb-3"><ModuleIcon name="lock" className="w-8 h-8" /></span>
-          <h2 className="font-display text-xl font-bold text-on-surface">Diario Íntimo Privado</h2>
+          <h2 className="font-display text-xl font-semibold text-on-surface">Diario Íntimo Privado</h2>
           <p className="font-body text-xs text-on-surface-variant mt-2 mb-5 leading-relaxed">
             El diario es un espacio reservado exclusivamente para las vivencias íntimas de mamá y papá. Puedes acompañar a la familia explorando las fotografías compartidas en el álbum y el desarrollo del bebé.
           </p>
@@ -198,14 +198,14 @@ export default function Journal() {
       <Fab open={showForm} onClick={showForm ? handleCancelForm : handleOpenCreate} label="Escribir nueva entrada" />
 
       {/* Banner de Bienestar Emocional */}
-      <div className="card mb-6 !p-4 !bg-primary-container/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="card mb-6 !p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <span className="w-11 h-11 rounded-2xl bg-white/80 text-primary flex items-center justify-center shrink-0"><ModuleIcon name="mind" className="w-6 h-6" /></span>
+          <span className="w-11 h-11 rounded-full bg-white/80 text-primary flex items-center justify-center shrink-0"><ModuleIcon name="mind" className="w-6 h-6" /></span>
           <div>
             <p className="font-body text-xs font-semibold text-on-surface">
               ¿Quieres registrar cómo te sientes hoy emocionalmente?
             </p>
-            <p className="font-body text-[11px] text-on-surface-variant mt-0.5">
+            <p className="font-body text-xs text-on-surface-variant mt-0.5">
               Haz tu Test de Bienestar Emocional o consulta tips asertivos para soltar culpas y estrés.
             </p>
           </div>
@@ -219,7 +219,7 @@ export default function Journal() {
       </div>
 
       {feedback && (
-        <div className="p-3.5 mb-5 rounded-3xl bg-secondary-container text-on-secondary-container text-xs font-bold flex items-center gap-2 animate-fadeIn" role="status">
+        <div className="p-3.5 mb-5 rounded-[22px] bg-secondary-container text-on-secondary-container text-xs font-bold flex items-center gap-2 animate-fadeIn" role="status">
           <ModuleIcon name="check" className="w-4 h-4" strokeWidth={2.4} />
           <span>{feedback}</span>
         </div>
@@ -234,20 +234,20 @@ export default function Journal() {
         >
           <div className="flex items-center justify-between border-b border-surface-container pb-3">
             <div className="flex items-center gap-2">
-              <span className="w-9 h-9 rounded-2xl bg-primary-container text-on-primary-container flex items-center justify-center">
+              <span className="w-9 h-9 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center">
                 <ModuleIcon name="book" className="w-5 h-5" />
               </span>
               <div>
-                <h3 className="font-display text-base font-bold text-on-surface">
+                <h3 className="font-display text-base font-semibold text-on-surface">
                   {editingId ? 'Editar recuerdo del diario' : 'Nueva entrada en tu diario'}
                 </h3>
-                <p className="font-body text-[11px] text-on-surface-variant">
+                <p className="font-body text-xs text-on-surface-variant">
                   {editingId ? 'Modifica los datos y guarda los cambios.' : 'Comparte tus pensamientos y sensaciones de hoy.'}
                 </p>
               </div>
             </div>
             {editingId && (
-              <span className="pill-chip bg-primary-container text-on-primary-container text-[10px] font-bold">
+              <span className="pill-chip bg-primary-container text-on-primary-container text-xs font-bold">
                 Modo Edición
               </span>
             )}
@@ -257,16 +257,17 @@ export default function Journal() {
             {/* Campo Fecha Actual */}
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="field-label !mb-0">Fecha</label>
+                <label htmlFor="jou-fecha" className="field-label !mb-0">Fecha</label>
                 <button
                   type="button"
                   onClick={() => setForm((f) => ({ ...f, date: getLocalDateStr() }))}
-                  className="text-[11px] text-primary hover:underline font-semibold"
+                  className="min-h-9 px-1 text-sm text-primary hover:underline font-semibold"
                 >
                   Hoy
                 </button>
               </div>
               <input
+                id="jou-fecha"
                 type="date"
                 required
                 className="input-field"
@@ -278,12 +279,12 @@ export default function Journal() {
             {/* Campo Semana de Embarazo (Arrastre automático de la actual) */}
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="field-label !mb-0">Semana de embarazo</label>
+                <label htmlFor="jou-semana" className="field-label !mb-0">Semana de embarazo</label>
                 {dashboard?.status?.week && (
                   <button
                     type="button"
                     onClick={() => setForm((f) => ({ ...f, weekNumber: dashboard.status.week }))}
-                    className="text-[11px] text-primary hover:underline font-semibold"
+                    className="min-h-9 px-1 text-sm text-primary hover:underline font-semibold"
                   >
                     Semana actual ({dashboard.status.week})
                   </button>
@@ -291,6 +292,7 @@ export default function Journal() {
               </div>
               <div className="relative">
                 <input
+                  id="jou-semana"
                   type="number"
                   min={1}
                   max={42}
@@ -305,8 +307,8 @@ export default function Journal() {
 
           {/* Título de la entrada */}
           <div>
-            <label className="field-label">Título de la vivencia</label>
-            <input
+            <label htmlFor="jou-titulo-de-la-vivencia" className="field-label">Título de la vivencia</label>
+            <input id="jou-titulo-de-la-vivencia"
               required
               className="input-field font-medium"
               placeholder="Ej. Hoy sentimos sus primeras pataditas"
@@ -318,10 +320,11 @@ export default function Journal() {
           {/* Texto del diario */}
           <div>
             <div className="flex justify-between items-center mb-1">
-              <label className="field-label !mb-0">¿Qué viviste o sentiste hoy?</label>
-              <span className="text-[11px] text-outline">{form.text.length} caracteres</span>
+              <label htmlFor="jou-texto" className="field-label !mb-0">¿Qué viviste o sentiste hoy?</label>
+              <span className="text-xs text-on-surface-variant">{form.text.length} caracteres</span>
             </div>
             <textarea
+              id="jou-texto"
               required
               rows={5}
               className="input-field leading-relaxed"
@@ -333,14 +336,14 @@ export default function Journal() {
 
           {/* Foto adjunta */}
           <div>
-            <label className="field-label">Fotografía del momento (opcional)</label>
+            <label htmlFor="jou-foto" className="field-label">Fotografía del momento (opcional)</label>
             {photoPreview && !file && (
-              <div className="relative w-full max-w-xs h-36 rounded-xl overflow-hidden mb-2 border border-surface-container bg-surface-container">
+              <div className="relative w-full max-w-xs h-36 rounded-[22px] overflow-hidden mb-2 border border-surface-container bg-surface-container">
                 <img src={photoPreview} alt="Foto actual" className="w-full h-full object-cover" />
                 <button
                   type="button"
                   onClick={() => setPhotoPreview('')}
-                  className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/60 text-white flex items-center justify-center text-xs hover:bg-black/80"
+                  className="absolute top-2 right-2 w-10 h-10 rounded-full bg-black/60 text-white flex items-center justify-center text-xs hover:bg-black/80"
                   title="Quitar foto"
                   aria-label="Quitar foto"
                 >
@@ -349,6 +352,7 @@ export default function Journal() {
               </div>
             )}
             <input
+              id="jou-foto"
               type="file"
               accept="image/*,.jpg,.jpeg,.png,.webp,.heic,.heif"
               onChange={(e) => {
@@ -358,7 +362,7 @@ export default function Journal() {
                   setPhotoPreview(URL.createObjectURL(f));
                 }
               }}
-              className="input-field text-xs file:mr-3 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-primary-container file:text-on-primary-container hover:file:opacity-80 cursor-pointer"
+              className="input-field text-sm file:mr-3 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:font-semibold file:bg-primary-container file:text-on-primary-container hover:file:opacity-80 cursor-pointer"
             />
           </div>
 
@@ -384,19 +388,23 @@ export default function Journal() {
 
       {/* Selector de Filtro por Semana */}
       {availableWeeks.length > 1 && (
-        <div className="flex items-center gap-2 mb-4 overflow-x-auto pb-1 no-scrollbar text-xs">
+        <div className="fv-strip flex items-center gap-2 mb-4 overflow-x-auto py-1 text-sm" role="group" aria-label="Filtrar por semana">
           <span className="font-semibold text-on-surface-variant shrink-0">Filtrar:</span>
           <button
+            type="button"
             onClick={() => setFilterWeek('todas')}
-            className={`pill-chip ${filterWeek === 'todas' ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface-variant'}`}
+            aria-pressed={filterWeek === 'todas'}
+            className={`inline-flex items-center min-h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap ${filterWeek === 'todas' ? 'grad-primary shadow-cloud-sm' : 'bg-white/80 border border-white text-on-surface'}`}
           >
             Todas ({items.length})
           </button>
           {availableWeeks.map((wk) => (
             <button
               key={wk}
+              type="button"
               onClick={() => setFilterWeek(String(wk))}
-              className={`pill-chip ${filterWeek === String(wk) ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface-variant'}`}
+              aria-pressed={filterWeek === String(wk)}
+              className={`inline-flex items-center min-h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap ${filterWeek === String(wk) ? 'grad-primary shadow-cloud-sm' : 'bg-white/80 border border-white text-on-surface'}`}
             >
               Semana {wk}
             </button>
@@ -428,7 +436,7 @@ export default function Journal() {
             }`}
           >
             {entry.photoUrl && (
-              <div className="w-full rounded-xl overflow-hidden mb-4 aspect-video bg-surface-container">
+              <div className="w-full rounded-[22px] overflow-hidden mb-4 aspect-video bg-surface-container">
                 <img
                   src={getFileUrl(entry.photoUrl)}
                   alt={entry.title}
@@ -470,7 +478,7 @@ export default function Journal() {
                 <button
                   type="button"
                   onClick={() => handleStartEdit(entry)}
-                  className="pill-chip bg-surface-container hover:bg-surface-high text-primary font-semibold text-xs transition-colors flex items-center gap-1"
+                  className="inline-flex items-center min-h-10 px-3.5 rounded-full bg-white/80 hover:bg-white text-primary font-semibold text-sm transition-colors"
                   title="Editar esta entrada"
                 >
                   <span>Editar</span>
@@ -479,7 +487,7 @@ export default function Journal() {
                   <button
                     type="button"
                     onClick={() => remove(entry.id)}
-                    className="pill-chip bg-surface-container hover:bg-error-container hover:text-error text-outline text-xs transition-colors flex items-center gap-1"
+                    className="inline-flex items-center min-h-10 px-3.5 rounded-full bg-white/80 hover:bg-error-container hover:text-error text-on-surface-variant text-sm font-semibold transition-colors"
                     title="Eliminar recuerdo"
                   >
                     <span>Eliminar</span>
@@ -489,7 +497,7 @@ export default function Journal() {
             </div>
 
             {/* Título y Contenido */}
-            <h2 className="font-display text-lg sm:text-xl font-bold text-on-surface mb-2">
+            <h2 className="font-display text-lg sm:text-xl font-semibold text-on-surface mb-2">
               {entry.title}
             </h2>
             <p className="font-body text-sm text-on-surface-variant whitespace-pre-line leading-relaxed">

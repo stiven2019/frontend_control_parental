@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import AppLayout from '../components/AppLayout';
-import { LoadingState, Banner } from '../components/States';
+import { LoadingState, ErrorState, Banner } from '../components/States';
 import FormattedContent from '../components/FormattedContent';
+import ModuleIcon from '../components/ModuleIcons';
+import { ClayIcon } from '../components/ui';
 import { api } from '../api/client';
 
 export default function BabyDevelopmentGuide() {
@@ -9,15 +11,28 @@ export default function BabyDevelopmentGuide() {
   const [selected, setSelected] = useState(null);
   const [selectedTrimester, setSelectedTrimester] = useState('Todos');
 
-  useEffect(() => {
-    api.getBabyCare().then((data) => {
-      setContent(data);
+  const [error, setError] = useState(null);
+
+  const load = async () => {
+    setError(null);
+    setContent(null);
+    try {
+      const data = await api.getBabyCare();
+      // Una respuesta vacía se trata como "sin contenido" para no quedarse cargando
+      setContent(data || { content: [] });
       if (data?.content && data.content.length > 0) {
         setSelected(data.content[0]);
       }
-    });
+    } catch (err) {
+      setError(err?.message || 'No se pudo cargar la guía de desarrollo.');
+    }
+  };
+
+  useEffect(() => {
+    load();
   }, []);
 
+  if (error) return <AppLayout><ErrorState message={error} onRetry={load} /></AppLayout>;
   if (!content) return <AppLayout><LoadingState label="Cargando guía de desarrollo..." /></AppLayout>;
 
   const trimesters = ['Todos', 'Primer Trimestre', 'Segundo Trimestre', 'Tercer Trimestre'];
@@ -30,8 +45,8 @@ export default function BabyDevelopmentGuide() {
   return (
     <AppLayout>
       <header className="mb-6">
-        <h1 className="font-display text-2xl md:text-3xl font-bold flex items-center gap-2">
-          <span>👶</span>
+        <h1 className="page-title flex items-center gap-3">
+          <ClayIcon name="baby" tone="rosa" />
           <span>Desarrollo del Bebé Semana a Semana</span>
         </h1>
         <p className="font-body text-sm text-on-surface-variant mt-1">
@@ -46,15 +61,17 @@ export default function BabyDevelopmentGuide() {
       )}
 
       {/* Filtro por Trimestres */}
-      <div className="flex gap-2 overflow-x-auto pb-3 mb-4 -mx-5 px-5 md:mx-0 md:px-0">
+      <div className="fv-strip flex gap-2 overflow-x-auto py-1 mb-4 -mx-5 px-5 md:mx-0 md:px-0" role="group" aria-label="Filtrar por trimestre">
         {trimesters.map((tri) => (
           <button
             key={tri}
+            type="button"
             onClick={() => setSelectedTrimester(tri)}
-            className={`pill-chip px-4 py-2 text-xs font-semibold whitespace-nowrap transition-all ${
+            aria-pressed={selectedTrimester === tri}
+            className={`inline-flex items-center min-h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${
               selectedTrimester === tri
-                ? 'bg-primary text-on-primary shadow-sm'
-                : 'bg-surface-container text-on-surface-variant hover:bg-surface-high'
+                ? 'grad-primary shadow-cloud-sm'
+                : 'bg-white/80 border border-white text-on-surface hover:bg-white'
             }`}
           >
             {tri}
@@ -65,28 +82,30 @@ export default function BabyDevelopmentGuide() {
       <div className="grid md:grid-cols-3 gap-6">
         {/* SIDEBAR — Lista de semanas */}
         <div className="md:col-span-1">
-          <div className="card !p-0 md:sticky md:top-20 max-h-[72vh] overflow-y-auto rounded-2xl border border-outline-variant/30">
-            <div className="p-3 bg-surface-container/60 border-b border-outline-variant/30">
-              <span className="font-body text-xs font-semibold uppercase text-on-surface-variant tracking-wider">
+          <div className="glass !p-0 md:sticky md:top-6 max-h-[72vh] overflow-y-auto">
+            <div className="px-4 py-3 border-b border-outline-variant/50">
+              <span className="font-body text-sm font-semibold text-on-surface-variant">
                 Etapas del embarazo ({filteredWeeks.length})
               </span>
             </div>
-            <div className="divide-y divide-outline-variant/20">
+            <div className="p-2 flex flex-col gap-1">
               {filteredWeeks.map((item) => (
                 <button
                   key={item.id}
+                  type="button"
                   onClick={() => setSelected(item)}
-                  className={`w-full text-left p-4 transition-colors flex items-start gap-3 ${
+                  aria-current={selected?.id === item.id ? 'true' : undefined}
+                  className={`w-full text-left p-3 rounded-[22px] transition-colors flex items-start gap-3 ${
                     selected?.id === item.id
-                      ? 'bg-primary-container/60 border-l-4 border-primary text-on-primary-container'
-                      : 'hover:bg-surface-container/40 text-on-surface'
+                      ? 'bg-primary-container text-on-primary-container'
+                      : 'hover:bg-white/70 text-on-surface'
                   }`}
                 >
-                  <span className="text-xl shrink-0 mt-0.5">🌱</span>
+                  <ClayIcon name="sprout" tone={selected?.id === item.id ? 'rosa' : 'aqua'} size="sm" />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between">
                       <span className="font-display font-semibold text-sm">Semana {item.week}</span>
-                      <span className="text-[10px] font-semibold text-primary uppercase">
+                      <span className="text-xs font-semibold text-primary">
                         {item.trimester?.split(' ')[0]}
                       </span>
                     </div>
@@ -103,7 +122,7 @@ export default function BabyDevelopmentGuide() {
           {selected ? (
             <>
               {/* Header de la semana */}
-              <div className="card !p-6 bg-white rounded-2xl border border-outline-variant/30">
+              <div className="glass p-6">
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <span className="pill-chip bg-tertiary-container text-on-tertiary-container text-xs font-semibold">
                     {selected.trimester}
@@ -115,19 +134,19 @@ export default function BabyDevelopmentGuide() {
                 <h2 className="font-display text-xl md:text-2xl font-bold text-on-surface mb-1">
                   {selected.title}
                 </h2>
-                <p className="font-body text-xs text-outline">{selected.category || 'Desarrollo fetal'}</p>
+                <p className="font-body text-xs text-on-surface-variant">{selected.category || 'Desarrollo fetal'}</p>
               </div>
 
               {/* Contenido con tablas markdown y viñetas */}
-              <div className="card !p-6 md:!p-8 bg-white rounded-2xl border border-outline-variant/30">
+              <div className="glass p-6 md:p-8">
                 <FormattedContent text={selected.body} />
               </div>
 
               {/* Advertencias médicas */}
               {selected.warnings && selected.warnings.length > 0 && (
-                <div className="card !p-6 bg-error-container/20 border border-error/30 rounded-2xl">
-                  <h3 className="font-display font-bold text-base text-error flex items-center gap-2 mb-3">
-                    <span>⚠️</span>
+                <div className="glass p-6 !border-error/30">
+                  <h3 className="font-display font-semibold text-base text-error flex items-center gap-2 mb-3">
+                    <ModuleIcon name="alert" className="w-5 h-5" />
                     <span>Advertencias y cuidados para esta etapa:</span>
                   </h3>
                   <ul className="space-y-2">
@@ -149,9 +168,10 @@ export default function BabyDevelopmentGuide() {
                     if (idx > 0) setSelected(content.content[idx - 1]);
                   }}
                   disabled={content.content[0].id === selected.id}
-                  className="btn-secondary !w-auto !py-3 !px-6 text-sm flex items-center gap-2"
+                  type="button"
+                  className="btn-secondary !w-auto !py-3 !px-5 !text-sm gap-2"
                 >
-                  <span>←</span>
+                  <span aria-hidden="true">‹</span>
                   <span>Semana Anterior</span>
                 </button>
                 <button
@@ -160,15 +180,16 @@ export default function BabyDevelopmentGuide() {
                     if (idx < content.content.length - 1) setSelected(content.content[idx + 1]);
                   }}
                   disabled={content.content[content.content.length - 1].id === selected.id}
-                  className="btn-secondary !w-auto !py-3 !px-6 text-sm flex items-center gap-2 ml-auto"
+                  type="button"
+                  className="btn-secondary !w-auto !py-3 !px-5 !text-sm gap-2 ml-auto"
                 >
                   <span>Siguiente Semana</span>
-                  <span>→</span>
+                  <span aria-hidden="true">›</span>
                 </button>
               </div>
             </>
           ) : (
-            <div className="card text-center py-12">
+            <div className="glass text-center py-12 px-6">
               <p className="text-on-surface-variant font-body text-sm">Selecciona una semana para ver la guía de desarrollo.</p>
             </div>
           )}

@@ -60,6 +60,16 @@
   --shadow-float: 0 14px 36px color-mix(in srgb, var(--color-primary) 22%, transparent);
 }
 
+/* Valores por defecto de los extras visuales; el tema Aurora los sobrescribe (themes.css) */
+:root {
+  --app-bg: var(--color-surface);
+  --glass-bg: #ffffff;
+  --glass-strong: #ffffff;
+  --glass-border: transparent;
+  --grad-primary: none;
+  --grad-glow: linear-gradient(160deg, var(--color-primary-container), var(--color-primary));
+}
+
 html, body, #root {
   height: 100%;
 }
@@ -70,6 +80,16 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Fondo de la app en una capa fija (evita background-attachment: fixed, que falla en iOS) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--app-bg);
+  pointer-events: none;
+}
+
 h1, h2, h3, .font-display {
   font-family: var(--font-display);
 }
@@ -77,6 +97,7 @@ h1, h2, h3, .font-display {
 @layer components {
   .btn-primary {
     @apply w-full py-3.5 rounded-full bg-primary text-on-primary font-body font-bold text-base shadow-cloud-sm transition-transform active:scale-[0.98] disabled:opacity-50 inline-flex items-center justify-center text-center;
+    background-image: var(--grad-primary);
   }
   .btn-secondary {
     @apply w-full py-3.5 rounded-full bg-primary-container text-on-primary-container font-body font-bold text-base transition-transform active:scale-[0.98] disabled:opacity-50 inline-flex items-center justify-center text-center;
@@ -85,16 +106,18 @@ h1, h2, h3, .font-display {
     @apply w-full py-3 rounded-full text-on-surface-variant font-body font-medium text-sm transition-colors hover:bg-surface-container inline-flex items-center justify-center text-center;
   }
   .card {
-    @apply bg-white rounded-md shadow-cloud p-5 sm:p-6;
+    @apply rounded-md shadow-cloud p-5 sm:p-6;
+    background-color: var(--glass-bg);
+    border: 1px solid var(--glass-border);
   }
   .input-field {
     @apply w-full bg-surface-container rounded-2xl px-4 py-3.5 text-on-surface font-body text-base outline-none focus:ring-2 focus:ring-primary/40 placeholder:text-outline;
   }
   .field-label {
-    @apply block font-body text-xs font-semibold tracking-wide uppercase text-on-surface-variant mb-2;
+    @apply block font-body text-sm font-semibold text-on-surface-variant mb-2;
   }
   .icon-btn {
-    @apply w-11 h-11 rounded-full bg-white text-primary inline-flex items-center justify-center shadow-cloud-sm transition-transform active:scale-95;
+    @apply w-12 h-12 rounded-full bg-white text-on-surface inline-flex items-center justify-center shadow-cloud-sm transition-transform active:scale-95;
   }
   .page-title {
     @apply font-display text-[1.65rem] sm:text-3xl font-semibold leading-tight text-on-surface;
@@ -108,7 +131,65 @@ h1, h2, h3, .font-display {
   .pill-chip {
     @apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold;
   }
+
+  /* ---- Piezas v2 (Aurora); se adaptan a cualquier tema por sus tokens ---- */
+  .glass {
+    @apply rounded-md shadow-cloud;
+    background-color: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+  }
+  /* Vidrio con desenfoque: solo para piezas flotantes sobre contenido (barra inferior, lateral) */
+  .glass-float {
+    background-color: var(--glass-strong);
+    border: 1px solid var(--glass-border);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+  }
+  .round-btn {
+    @apply w-12 h-12 shrink-0 rounded-full bg-white text-on-surface inline-flex items-center justify-center shadow-cloud-sm transition-transform active:scale-95 relative;
+  }
+  .round-btn-sm {
+    @apply w-10 h-10;
+  }
+  .grad-primary {
+    @apply bg-primary text-on-primary;
+    background-image: var(--grad-primary);
+  }
+  .clay {
+    @apply inline-flex items-center justify-center shrink-0 rounded-full w-12 h-12;
+    box-shadow: inset -4px -6px 10px rgba(0, 0, 0, 0.08), inset 4px 5px 8px rgba(255, 255, 255, 0.85), 0 8px 16px -8px rgba(60, 30, 70, 0.35);
+  }
+  .clay-sm { @apply w-9 h-9; }
+  .clay-lg { @apply w-14 h-14; }
+  .clay-rosa { background: radial-gradient(circle at 35% 28%, #fff, var(--color-primary-container) 70%); color: var(--color-on-primary-container); }
+  .clay-aqua { background: radial-gradient(circle at 35% 28%, #fff, var(--color-secondary-container) 70%); color: var(--color-on-secondary-container); }
+  .clay-lila { background: radial-gradient(circle at 35% 28%, #fff, var(--color-tertiary-container) 70%); color: var(--color-on-tertiary-container); }
+  .clay-durazno { background: radial-gradient(circle at 35% 28%, #fff, var(--color-peach-container) 70%); color: var(--color-on-peach-container); }
 }
+
+/* Bebé animado (módulo de desarrollo): animaciones compartidas por el visor y la ventana redonda */
+@keyframes fv-kb { 0% { transform: scale(1) translate(0,0); } 50% { transform: scale(1.06) translate(-1.2%,-1%); } 100% { transform: scale(1) translate(0,0); } }
+@keyframes fv-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes fv-sweep { 0% { transform: translateX(-130%) skewX(-18deg); } 100% { transform: translateX(260%) skewX(-18deg); } }
+@keyframes fv-rise { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: .65; } 100% { transform: translateY(-340px); opacity: 0; } }
+@keyframes fv-beat { 0%,100% { transform: scale(1); opacity: .9; } 50% { transform: scale(1.5); opacity: .35; } }
+@keyframes fv-in { 0% { opacity: 0; transform: translateY(6px); } 100% { opacity: 1; transform: translateY(0); } }
+@keyframes fv-ring { 0%,100% { box-shadow: 0 0 0 6px rgba(255,255,255,.85), 0 14px 34px -10px rgba(184,42,140,.45); } 50% { box-shadow: 0 0 0 10px rgba(255,255,255,.6), 0 18px 40px -10px rgba(184,42,140,.55); } }
+.fv-strip { scrollbar-width: none; }
+.fv-strip::-webkit-scrollbar { display: none; }
+.fv-orb { position: relative; display: block; border-radius: 9999px; overflow: hidden; aspect-ratio: 1; isolation: isolate;
+  background: radial-gradient(circle at 50% 40%, #1d5b82, #0c2a40); animation: fv-ring 4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .fv-anim, .fv-orb, .fv-orb * { animation: none !important; }
+}
+
+/* Esqueleto de carga (v2) */
+.skeleton {
+  background: linear-gradient(90deg, rgba(255,255,255,.55) 25%, rgba(255,255,255,.95) 50%, rgba(255,255,255,.55) 75%) var(--color-surface-container);
+  background-size: 200% 100%;
+  animation: skeleton-shine 1.4s ease-in-out infinite;
+}
+@keyframes skeleton-shine { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
 /* Barra de desplazamiento discreta */
 ::-webkit-scrollbar { width: 6px; height: 6px; }

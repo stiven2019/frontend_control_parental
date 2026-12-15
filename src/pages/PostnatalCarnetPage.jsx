@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import AppLayout from '../components/AppLayout';
+import { ClayIcon } from '../components/ui';
+import ModuleIcon from '../components/ModuleIcons';
 import { LoadingState, ErrorState } from '../components/States';
 import { api } from '../api/client';
 import BornBabyCarnet from '../components/BornBabyCarnet';
@@ -110,9 +112,9 @@ export default function PostnatalCarnetPage() {
       <AppLayout>
         {/* Banner superior de navegación */}
         {baby?.carnetLockedByAdmin ? (
-          <div className="mb-5 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-rose-900 shadow-sm animate-fadeIn">
+          <div className="mb-5 p-3.5 rounded-[22px] bg-rose-50 border border-rose-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-rose-900 shadow-sm animate-fadeIn">
             <div className="flex items-center gap-2">
-              <span className="text-base">🔒</span>
+              <ModuleIcon name="lock" className="w-4 h-4 shrink-0" />
               <span>
                 <strong>Carnet en espera por administración:</strong> El carnet de salud infantil se encuentra temporalmente bloqueado para mantener tu seguimiento prenatal en curso.
               </span>
@@ -121,14 +123,13 @@ export default function PostnatalCarnetPage() {
               to="/mi-bebe"
               className="text-rose-700 hover:underline font-bold flex items-center gap-1 shrink-0"
             >
-              <span>🤰 Ir a Gestación</span>
-              <span>→</span>
+              <span>Ir a Gestación</span>
             </Link>
           </div>
         ) : (
-          <div className="mb-5 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+          <div className="mb-5 p-3 rounded-[22px] bg-amber-50/90 border border-amber-500/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2 text-on-surface">
-              <span className="text-base">⏳</span>
+              <ModuleIcon name="hourglass" className="w-4 h-4 shrink-0" />
               <span>
                 <strong>Módulo en espera:</strong> Este carnet pediátrico se activará automáticamente al alcanzar la <strong>Semana 40</strong> o cuando confirmes el nacimiento.
               </span>
@@ -137,25 +138,24 @@ export default function PostnatalCarnetPage() {
               to="/mi-bebe"
               className="text-primary hover:underline font-semibold flex items-center gap-1 shrink-0"
             >
-              <span>🤰 Ir a Mi Bebé en Gestación</span>
-              <span>→</span>
+              <span>Ir a Mi Bebé en Gestación</span>
             </Link>
           </div>
         )}
 
         {/* TARJETA PRINCIPAL DE BLOQUEO POR ETAPA GESTACIONAL */}
         <div className="max-w-2xl mx-auto my-6 animate-fade-in">
-          <div className="card text-center p-6 sm:p-8 border-2 border-primary/20 shadow-cloud bg-gradient-to-b from-white via-surface-container/15 to-primary-container/20 rounded-3xl">
+          <div className="card text-center p-6 sm:p-8">
             <div className="relative inline-flex items-center justify-center mb-4">
-              <span className="w-20 h-20 rounded-full bg-secondary-container/40 flex items-center justify-center text-4xl shadow-cloud-sm border border-secondary/20">
-                🍼
+              <span className="clay clay-aqua w-20 h-20" aria-hidden="true">
+                <ModuleIcon name="stroller" className="w-9 h-9" />
               </span>
-              <span className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-sm shadow-md font-bold">
-                🔒
+              <span className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-cloud-sm" aria-hidden="true">
+                <ModuleIcon name="lock" className="w-4 h-4" />
               </span>
             </div>
 
-            <span className="pill-chip bg-primary-container text-primary font-bold text-xs uppercase tracking-wider mb-2">
+            <span className="pill-chip bg-primary-container text-primary font-bold text-xs mb-2">
               {baby?.carnetLockedByAdmin ? 'Bloqueo Administrativo' : 'Módulo Bloqueado · Etapa Gestacional'}
             </span>
 
@@ -171,7 +171,7 @@ export default function PostnatalCarnetPage() {
             <div className="bg-white/95 p-4 sm:p-5 rounded-2xl border border-outline-variant/30 shadow-cloud-sm text-left mb-6">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-bold text-on-surface flex items-center gap-1.5">
-                  <span>🤰</span> Estado Gestacional Actual
+                  Estado Gestacional Actual
                 </span>
                 <span className="pill-chip bg-secondary-container/50 text-secondary font-bold text-xs">
                   Semana {currentWeek} de 40
@@ -186,12 +186,12 @@ export default function PostnatalCarnetPage() {
                 />
               </div>
 
-              <div className="flex items-center justify-between text-[11px] text-on-surface-variant mt-1">
+              <div className="flex items-center justify-between text-xs text-on-surface-variant mt-1">
                 <span>Inicio gestacional</span>
                 <span className="font-semibold text-primary">
                   {weeksRemaining > 0 ? `Faltan ${weeksRemaining} semanas para término (Semana 40)` : '¡Semana 40 alcanzada!'}
                 </span>
-                <span>Semana 40 🎯</span>
+                <span>Semana 40</span>
               </div>
             </div>
 
@@ -199,7 +199,7 @@ export default function PostnatalCarnetPage() {
             <div className="bg-gradient-to-r from-secondary-container/30 to-surface-container/50 p-4 sm:p-5 rounded-2xl border border-secondary/30 mb-6 text-left flex flex-col sm:flex-row items-center justify-between gap-4 shadow-cloud-sm">
               <div className="flex-1">
                 <h4 className="font-display font-bold text-sm text-on-surface flex items-center gap-1.5">
-                  <span>✨</span> ¿Tu bebé nació antes de la semana 40?
+                  ¿Tu bebé nació antes de la semana 40?
                 </h4>
                 <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
                   {baby?.carnetLockedByAdmin
@@ -217,8 +217,7 @@ export default function PostnatalCarnetPage() {
                     : 'bg-secondary hover:bg-secondary/90 text-white'
                 }`}
               >
-                <span>{confirmingBirth ? '⏳' : baby?.carnetLockedByAdmin ? '🔒' : '👶'}</span>
-                <span>{confirmingBirth ? 'Activando...' : baby?.carnetLockedByAdmin ? 'Bloqueado por Admin' : '🎉 ¡Mi bebé ya nació! Activar carnet'}</span>
+                <span>{confirmingBirth ? 'Activando...' : baby?.carnetLockedByAdmin ? 'Bloqueado por Admin' : '¡Mi bebé ya nació! Activar carnet'}</span>
               </button>
             </div>
 
@@ -228,14 +227,13 @@ export default function PostnatalCarnetPage() {
                 to="/mi-bebe"
                 className="btn-primary !w-full sm:!w-auto !py-2.5 !px-6 text-xs font-semibold rounded-full shadow-cloud-sm flex items-center justify-center gap-2"
               >
-                <span>🤰</span>
                 <span>Ir a Mi Bebé en Gestación</span>
               </Link>
               <Link
                 to="/inicio"
                 className="btn-secondary !w-auto !py-2.5 !px-5 text-xs font-semibold rounded-full border border-surface-container"
               >
-                <span>🏠 Volver al Inicio</span>
+                <span>Volver al Inicio</span>
               </Link>
             </div>
           </div>
@@ -249,12 +247,12 @@ export default function PostnatalCarnetPage() {
     <AppLayout>
       {/* Alerta de reversión si fue activado innecesariamente antes de semana 40 */}
       {baby?.isBorn && currentWeek < 40 && (
-        <div className="mb-5 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-amber-900 shadow-sm animate-fadeIn">
+        <div className="mb-5 p-3.5 rounded-[22px] bg-amber-50 border border-amber-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-amber-900 shadow-sm animate-fadeIn">
           <div className="flex items-center gap-2.5">
-            <span className="text-xl">⚠️</span>
+            <ModuleIcon name="alert" className="w-5 h-5 shrink-0" />
             <div>
               <div className="font-bold">¿Activaste este carnet por error?</div>
-              <p className="text-[11px] text-amber-800 mt-0.5">
+              <p className="text-xs text-amber-800 mt-0.5">
                 Tu fecha gestacional indica que aún estás en la <strong>Semana {currentWeek} de embarazo</strong>. Si aún estás en gestación, puedes volver al seguimiento prenatal sin perder tus registros.
               </p>
             </div>
@@ -262,7 +260,7 @@ export default function PostnatalCarnetPage() {
           <button
             onClick={handleRevertBirth}
             disabled={revertingBirth}
-            className="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2 rounded-full text-xs shadow-sm transition-transform active:scale-95 shrink-0"
+            className="bg-amber-800 hover:bg-amber-900 text-white font-bold px-4 py-2 rounded-full text-xs shadow-sm transition-transform active:scale-95 shrink-0"
           >
             {revertingBirth ? 'Restableciendo...' : 'Volver al Embarazo (Gestación)'}
           </button>
@@ -272,7 +270,6 @@ export default function PostnatalCarnetPage() {
       {/* Aviso informativo de separación clara entre gestación y bebé nacido */}
       <div className="mb-5 p-3 rounded-2xl bg-secondary-container/20 border border-secondary/20 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-2 text-on-surface-variant">
-          <span className="text-base">👶</span>
           <span>
             <strong>Módulo Postnatal Activo:</strong> Exclusivo para el bebé ya nacido (curvas OMS, vacunas PAI y pediatría).
           </span>
@@ -281,16 +278,14 @@ export default function PostnatalCarnetPage() {
           to="/mi-bebe"
           className="text-primary hover:underline font-semibold flex items-center gap-1 shrink-0"
         >
-          <span>🤰 Ver Mi Bebé en Gestación (Embarazo)</span>
-          <span>→</span>
+          <span>Ver Mi Bebé en Gestación (Embarazo)</span>
         </Link>
       </div>
 
       <header className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-2xl">📋</span>
-            <h1 className="font-display text-2xl md:text-3xl font-bold text-on-surface">
+            <h1 className="page-title">
               Carnet de Salud Infantil
             </h1>
           </div>
@@ -302,23 +297,23 @@ export default function PostnatalCarnetPage() {
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <Link
             to="/recordatorios"
-            className="btn-secondary !w-auto !py-2 !px-3.5 text-xs font-semibold flex items-center gap-1.5 shadow-cloud-sm rounded-full"
+            className="inline-flex items-center gap-1.5 min-h-11 pl-1.5 pr-4 rounded-full bg-white/85 border border-white text-on-surface font-body text-sm font-semibold shadow-cloud-sm hover:bg-white transition-colors"
           >
-            <span>⏰</span>
+            <ClayIcon name="bell" tone="durazno" size="sm" />
             <span>Recordatorios</span>
           </Link>
           <Link
             to="/album"
-            className="btn-secondary !w-auto !py-2 !px-3.5 text-xs font-semibold flex items-center gap-1.5 shadow-cloud-sm rounded-full"
+            className="inline-flex items-center gap-1.5 min-h-11 pl-1.5 pr-4 rounded-full bg-white/85 border border-white text-on-surface font-body text-sm font-semibold shadow-cloud-sm hover:bg-white transition-colors"
           >
-            <span>📸</span>
+            <ClayIcon name="camera" tone="rosa" size="sm" />
             <span>Fotos</span>
           </Link>
           <Link
             to="/inicio"
-            className="btn-secondary !w-auto !py-2 !px-3.5 text-xs font-semibold flex items-center gap-1.5 shadow-cloud-sm rounded-full"
+            className="inline-flex items-center gap-1.5 min-h-11 pl-1.5 pr-4 rounded-full bg-white/85 border border-white text-on-surface font-body text-sm font-semibold shadow-cloud-sm hover:bg-white transition-colors"
           >
-            <span>🏠</span>
+            <ClayIcon name="heart" tone="lila" size="sm" />
             <span>Inicio</span>
           </Link>
         </div>

@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { hasModuleAccess } from './SubscriptionGuard';
 import SubscriptionModal from './SubscriptionModal';
+import ModuleIcon from './ModuleIcons';
 
 const DEFAULT_MOBILE_NAV_ITEMS = [
   { to: '/inicio', label: 'Inicio', icon: HomeIcon },
@@ -22,7 +23,9 @@ const DEFAULT_DESKTOP_NAV_ITEMS = [
   { to: '/ejercicios', label: 'Ejercicios del parto', icon: ExerciseIcon, moduleKey: 'ejercicios' },
   { to: '/cuentos', label: 'Cuentos para soñar', icon: StoryIcon },
   { to: '/recuerdo', label: 'Libro de recuerdos', icon: BookIcon, moduleKey: 'recuerdo' },
+  { to: '/alimentos', label: 'Alimentos', icon: FoodIcon },
   { to: '/perfil', label: 'Mi Perfil', icon: ProfileIcon },
+  { to: '/soporte', label: 'Soporte', icon: SupportIcon },
 ];
 
 // Rutas adaptadas para Familiar (Solo Lectura)
@@ -39,7 +42,9 @@ const FAMILIA_DESKTOP_ITEMS = [
   { to: '/album', label: 'Álbum de Fotos (Solo Lectura)', icon: AlbumIcon },
   { to: '/guia-desarrollo', label: 'Desarrollo Fetal', icon: GestationIcon },
   { to: '/cuenta-regresiva', label: 'Cuenta Regresiva al Parto', icon: CalendarIcon },
+  { to: '/alimentos', label: 'Alimentos', icon: FoodIcon },
   { to: '/perfil', label: 'Mi Perfil', icon: ProfileIcon },
+  { to: '/soporte', label: 'Soporte', icon: SupportIcon },
 ];
 
 // Rutas adaptadas para Papá (Colaborativo: Álbum + Diario + Desarrollo)
@@ -59,17 +64,11 @@ const PAPA_DESKTOP_ITEMS = [
   { to: '/cuentos', label: 'Cuentos para soñar', icon: StoryIcon },
   { to: '/guia-desarrollo', label: 'Desarrollo Fetal', icon: GestationIcon },
   { to: '/cuenta-regresiva', label: 'Cuenta Regresiva', icon: CalendarIcon },
+  { to: '/alimentos', label: 'Alimentos', icon: FoodIcon },
   { to: '/perfil', label: 'Mi Perfil', icon: ProfileIcon },
+  { to: '/soporte', label: 'Soporte', icon: SupportIcon },
 ];
 
-// Color del "pill" activo por posicion (Nube suave)
-const ACTIVE_TINTS = [
-  'bg-primary-container text-on-primary-container',
-  'bg-secondary-container text-on-secondary-container',
-  'bg-tertiary-container text-on-tertiary-container',
-  'bg-peach-container text-on-peach-container',
-  'bg-lilac-container text-on-lilac-container',
-];
 
 function LockGlyph({ className = 'w-3 h-3' }) {
   return (
@@ -113,35 +112,35 @@ export default function AppNav() {
 
   return (
     <>
-      {/* Movil: barra inferior flotante tipo pastilla (Nube suave) */}
-      <nav aria-label="Principal" className="md:hidden fixed bottom-0 left-0 right-0 z-40 px-4 pb-4 pt-1 pointer-events-none">
-        <div className="pointer-events-auto mx-auto max-w-md flex items-center justify-between bg-white rounded-full shadow-float px-2 h-[68px]">
-          {mobileNavItems.map((item, idx) => {
+      {/* Movil: barra flotante en forma de pildora (v2 Aurora). La seccion activa se expande con su nombre. */}
+      <nav aria-label="Principal" className="md:hidden fixed bottom-0 left-0 right-0 z-40 px-3 pb-[max(1rem,env(safe-area-inset-bottom))] pt-1 pointer-events-none">
+        <div className="pointer-events-auto mx-auto w-max max-w-full flex items-center gap-1 rounded-full p-1.5 shadow-float glass-float">
+          {mobileNavItems.map((item) => {
             const Icon = item.icon;
             const isLocked = item.moduleKey && !hasModuleAccess(user, item.moduleKey);
-            const tint = ACTIVE_TINTS[idx % ACTIVE_TINTS.length];
             return (
               <NavLink
                 key={item.to}
                 to={item.to}
                 onClick={(e) => handleNavClick(e, item)}
+                aria-label={isLocked ? `${item.label} (requiere suscripción)` : item.label}
                 className={({ isActive }) =>
-                  `relative flex flex-col items-center justify-center gap-0.5 min-w-[52px] px-2.5 py-2 rounded-3xl transition-colors ${
-                    isActive ? tint : 'text-on-surface-variant'
+                  `relative h-[50px] rounded-full flex items-center justify-center gap-2 font-display font-semibold text-[13px] transition-colors ${
+                    isActive ? 'grad-primary px-4 shadow-cloud-sm' : 'w-[46px] bg-white/80 text-on-surface hover:bg-white'
                   }`
                 }
               >
                 {({ isActive }) => (
                   <>
-                    <div className="relative">
+                    <span className="relative">
                       <Icon filled={isActive} className="w-[22px] h-[22px]" />
                       {isLocked && (
-                        <span className="absolute -top-1 -right-2 text-primary bg-white rounded-full p-px">
+                        <span className="absolute -top-1.5 -right-2 text-primary bg-white rounded-full p-0.5 shadow-cloud-sm">
                           <LockGlyph className="w-2.5 h-2.5" />
                         </span>
                       )}
-                    </div>
-                    <span className="text-[10.5px] font-bold leading-none">{item.label}</span>
+                    </span>
+                    {isActive && <span className="max-w-[88px] truncate" aria-hidden="true">{item.label}</span>}
                   </>
                 )}
               </NavLink>
@@ -150,16 +149,16 @@ export default function AppNav() {
         </div>
       </nav>
 
-      {/* Desktop / tablet: sidebar lateral */}
-      <aside className="hidden md:flex md:flex-col md:w-64 md:shrink-0 md:h-screen md:sticky md:top-0 px-5 py-8 bg-surface-low overflow-y-auto">
-        <div className="flex items-center gap-2.5 mb-8 px-2">
-          <span className="w-10 h-10 rounded-full bg-primary-container text-primary flex items-center justify-center shadow-cloud-sm">
+      {/* Escritorio / tablet: barra lateral de vidrio */}
+      <aside className="hidden md:flex md:flex-col md:w-64 md:shrink-0 md:sticky md:top-4 md:h-[calc(100vh-2rem)] md:my-4 md:ml-4 px-3.5 py-6 rounded-[30px] shadow-cloud glass-float overflow-y-auto">
+        <div className="flex items-center gap-2.5 mb-6 px-2">
+          <span className="w-10 h-10 rounded-full grad-primary flex items-center justify-center shadow-cloud-sm" style={{ backgroundImage: 'var(--grad-glow)' }}>
             <BrandHeart className="w-5 h-5" />
           </span>
-          <span className="font-display text-xl font-semibold text-primary">Mi Bebé</span>
+          <span className="font-display text-xl font-bold text-on-surface">Mi Bebé</span>
         </div>
-        <nav aria-label="Principal" className="flex flex-col gap-1.5">
-          {desktopNavItems.map((item, idx) => {
+        <nav aria-label="Principal" className="flex flex-col gap-1">
+          {desktopNavItems.map((item) => {
             const Icon = item.icon;
             const isLocked = item.moduleKey && !hasModuleAccess(user, item.moduleKey);
             return (
@@ -168,20 +167,23 @@ export default function AppNav() {
                 to={item.to}
                 onClick={(e) => handleNavClick(e, item)}
                 className={({ isActive }) =>
-                  `flex items-center justify-between px-4 py-3 rounded-full font-body font-bold text-sm transition-colors ${
-                    isActive ? ACTIVE_TINTS[idx % ACTIVE_TINTS.length] : 'text-on-surface-variant hover:bg-surface-container'
+                  `flex items-center justify-between gap-2 pl-1.5 pr-3 min-h-[48px] rounded-full font-body font-semibold text-sm transition-colors ${
+                    isActive ? 'grad-primary shadow-cloud-sm' : 'text-on-surface hover:bg-white/70'
                   }`
                 }
               >
                 {({ isActive }) => (
                   <>
-                    <div className="flex items-center gap-3">
-                      <Icon filled={isActive} className="w-5 h-5" />
-                      <span>{item.label}</span>
-                    </div>
+                    <span className="flex items-center gap-3 min-w-0">
+                      <span className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center ${isActive ? 'bg-white text-primary' : 'bg-white/90 text-on-surface-variant shadow-cloud-sm'}`}>
+                        <Icon filled={isActive} className="w-[18px] h-[18px]" />
+                      </span>
+                      <span className="truncate">{item.label}</span>
+                    </span>
                     {isLocked && (
-                      <span className="text-on-surface-variant" title="Requiere suscripción">
+                      <span className={isActive ? 'text-on-primary' : 'text-on-surface-variant'} title="Requiere suscripción">
                         <LockGlyph className="w-3.5 h-3.5" />
+                        <span className="sr-only">Requiere suscripción</span>
                       </span>
                     )}
                   </>
@@ -200,6 +202,14 @@ export default function AppNav() {
       />
     </>
   );
+}
+
+function FoodIcon({ className }) {
+  return <ModuleIcon name="food" className={className} />;
+}
+
+function SupportIcon({ className }) {
+  return <ModuleIcon name="help" className={className} />;
 }
 
 function HomeIcon({ filled, className }) {

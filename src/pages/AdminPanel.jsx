@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useCallback, useEffect, useState, useMemo } from 'react';
 import { formatInAppTz, nowInAppTzForInput, APP_TZ } from '../utils/dates';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
@@ -6,6 +6,11 @@ import { useAuth } from '../context/AuthContext';
 import { LoadingState } from '../components/States';
 import AdminActivityTab from '../components/admin/AdminActivityTab';
 import AdminExercisesTab from '../components/admin/AdminExercisesTab';
+import AdminFoodsTab from '../components/admin/AdminFoodsTab';
+import AdminMemoriesTab from '../components/admin/AdminMemoriesTab';
+import AdminOverview from '../components/admin/AdminOverview';
+import AdminSidebar, { adminSection } from '../components/admin/AdminSidebar';
+import ModuleIcon from '../components/ModuleIcons';
 
 // URL publica de la app (para botones de correos): configurable, por defecto el dominio actual
 const APP_URL = String(import.meta.env.VITE_PUBLIC_APP_URL || (typeof window !== 'undefined' ? window.location.origin : '')).replace(/\/+$/, '');
@@ -16,7 +21,7 @@ export default function AdminPanel() {
   const navigate = useNavigate();
 
   // Estados principales
-  const [activeTab, setActiveTab] = useState('metrics'); // 'metrics', 'advanced_metrics', 'earnings', 'users', 'payments', 'emails', 'account'
+  const [activeTab, setActiveTab] = useState('metrics'); // ids en AdminSidebar (ADMIN_GROUPS)
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [metrics, setMetrics] = useState(null);
@@ -25,6 +30,17 @@ export default function AdminPanel() {
 
   // Control de menú vertical móvil
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const closeSidebar = useCallback(() => setMobileSidebarOpen(false), []);
+  const section = adminSection(activeTab);
+  const selectTab = (tab) => {
+    setActiveTab(tab);
+    setMobileSidebarOpen(false);
+    window.scrollTo(0, 0);
+  };
+  const goToUsers = (filter) => {
+    setUserStatusFilter(filter);
+    selectTab('users');
+  };
 
   // Notificaciones flotantes
   const [toast, setToast] = useState(null);
@@ -441,757 +457,74 @@ export default function AdminPanel() {
   const carnetLockedCount = users.filter((u) => !u.isDeleted && u.babyStatus?.carnetLockedByAdmin).length;
 
   return (
-    <div className="min-h-screen bg-surface flex font-body text-on-surface antialiased">
+    <div className="min-h-screen flex font-body text-on-surface antialiased">
       {/* Toast Alert Flotante */}
       {toast && (
         <div
-          className={`fixed top-5 right-5 z-50 px-5 py-3.5 rounded-2xl shadow-xl flex items-center gap-3 text-sm font-semibold transition-all transform animate-bounce ${
+          role={toast.type === 'error' ? 'alert' : 'status'}
+          className={`fixed top-5 right-5 z-50 px-5 py-3.5 rounded-2xl shadow-xl flex items-center gap-3 text-sm font-semibold transition-all ${
             toast.type === 'error'
               ? 'bg-error text-white'
               : 'bg-emerald-700 text-white'
           }`}
         >
-          <span>{toast.type === 'error' ? '⚠️' : '✅'}</span>
+          <ModuleIcon name={toast.type === 'error' ? 'alert' : 'check'} className="w-5 h-5 shrink-0" />
           <span>{toast.message}</span>
         </div>
       )}
 
-      {/* Backdrop para móvil */}
-      {mobileSidebarOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/50 backdrop-blur-xs md:hidden animate-fadeIn"
-          onClick={() => setMobileSidebarOpen(false)}
-        />
-      )}
+      <AdminSidebar
+        user={user}
+        activeTab={activeTab}
+        onSelect={selectTab}
+        open={mobileSidebarOpen}
+        onClose={closeSidebar}
+        counts={{ users: users.length, payments: payments.length }}
+        prematureCount={prematureCount}
+        onPremature={() => goToUsers('carnet_premature')}
+        onSync={() => loadData(true)}
+        syncing={refreshing}
+        onLogout={() => {
+          logout();
+          navigate('/admin/login', { replace: true });
+        }}
+      />
 
-      {/* ============================================================== */}
-      {/* MENU VERTICAL AL LADO IZQUIERDO (SIDEBAR ADMINISTRATIVO) */}
-      {/* ============================================================== */}
-      <aside
-        className={`fixed md:sticky top-0 left-0 z-50 h-screen w-72 md:w-64 lg:w-72 bg-white border-r border-outline-variant/30 flex flex-col shrink-0 shadow-cloud-sm transition-transform duration-300 ease-in-out ${
-          mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
-        }`}
-      >
-        {/* Cabecera del Menú Lateral */}
-        <div className="p-5 border-b border-outline-variant/30 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <span className="text-2xl p-2 rounded-2xl bg-primary/10">🛡️</span>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-display font-bold text-lg text-on-surface tracking-tight">
-                  Mi Bebé
-                </span>
-                <span className="bg-primary text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider">
-                  Admin
-                </span>
-              </div>
-              <p className="text-[11px] text-outline font-medium">Control Maestro Central</p>
-            </div>
-          </div>
-
-          <button
-            onClick={() => setMobileSidebarOpen(false)}
-            className="md:hidden p-1.5 rounded-full hover:bg-surface-container text-outline"
-            title="Cerrar menú"
-          >
-            ✕
-          </button>
-        </div>
-
-        {/* Apartado Configurar Cuenta (Acceso Directo en Menú Lateral) */}
-        <div className="p-3.5 mx-3 my-3 rounded-2xl bg-surface-container/50 border border-outline-variant/30">
-          <div className="flex items-center gap-2.5 mb-2.5">
-            <div className="w-9 h-9 rounded-full bg-primary text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-sm">
-              {user?.firstName ? user.firstName.charAt(0).toUpperCase() : 'A'}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="font-semibold text-xs text-on-surface truncate">
-                {user?.firstName} {user?.lastName}
-              </div>
-              <div className="text-[10px] text-outline truncate font-mono">
-                {user?.email}
-              </div>
-            </div>
-          </div>
-
-          <button
-            onClick={() => {
-              setActiveTab('account');
-              setMobileSidebarOpen(false);
-            }}
-            className={`w-full py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
-              activeTab === 'account'
-                ? 'bg-primary text-white shadow-cloud-sm font-bold'
-                : 'bg-white hover:bg-surface-high text-on-surface border border-outline-variant/40 shadow-xs'
-            }`}
-          >
-            <span>⚙️</span>
-            <span>Configurar Cuenta</span>
-          </button>
-        </div>
-
-        {/* Lista de Navegación Vertical */}
-        <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-5 scrollbar-none">
-          {/* Grupo 1: Supervisión Clínica y Métricas */}
-          <div>
-            <div className="px-3 text-[10px] uppercase font-bold tracking-wider text-outline mb-1.5">
-              Supervisión & Métricas
-            </div>
-            <div className="space-y-1">
-              <button
-                onClick={() => {
-                  setActiveTab('metrics');
-                  setMobileSidebarOpen(false);
-                }}
-                className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-between ${
-                  activeTab === 'metrics'
-                    ? 'bg-primary text-white shadow-cloud-sm font-bold'
-                    : 'text-on-surface hover:bg-surface-container'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="text-base">📊</span>
-                  <span>Dashboard General</span>
-                </div>
-              </button>
-
-              <button
-                onClick={() => {
-                  setActiveTab('advanced_metrics');
-                  setMobileSidebarOpen(false);
-                }}
-                className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-between ${
-                  activeTab === 'advanced_metrics'
-                    ? 'bg-primary text-white shadow-cloud-sm font-bold'
-                    : 'text-on-surface hover:bg-surface-container'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="text-base">📈</span>
-                  <span>Métricas Avanzadas</span>
-                </div>
-                {prematureCount > 0 ? (
-                  <span className="bg-amber-100 text-amber-900 border border-amber-300 text-[10px] px-1.5 py-0.2 rounded-full font-bold animate-pulse">
-                    ⚠️ {prematureCount}
-                  </span>
-                ) : (
-                  <span className="bg-primary/10 text-primary text-[10px] px-1.5 py-0.2 rounded-full font-bold">
-                    PRO
-                  </span>
-                )}
-              </button>
-
-              <button
-                onClick={() => {
-                  setActiveTab('earnings');
-                  setMobileSidebarOpen(false);
-                }}
-                className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-between ${
-                  activeTab === 'earnings'
-                    ? 'bg-primary text-white shadow-cloud-sm font-bold'
-                    : 'text-on-surface hover:bg-surface-container'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="text-base">💰</span>
-                  <span>Tablero de Ganancias</span>
-                </div>
-                <span className="bg-emerald-50 text-emerald-800 text-[10px] px-1.5 py-0.2 rounded-full font-bold">
-                  COP
-                </span>
-              </button>
-            </div>
-          </div>
-
-          {/* Grupo 2: Gestión de Usuarias y Carnet */}
-          <div>
-            <div className="px-3 text-[10px] uppercase font-bold tracking-wider text-outline mb-1.5">
-              Gestión de Usuarias
-            </div>
-            <div className="space-y-1">
-              <button
-                onClick={() => {
-                  setActiveTab('users');
-                  setMobileSidebarOpen(false);
-                }}
-                className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-between ${
-                  activeTab === 'users'
-                    ? 'bg-primary text-white shadow-cloud-sm font-bold'
-                    : 'text-on-surface hover:bg-surface-container'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="text-base">👥</span>
-                  <span>Administrar Cuentas</span>
-                </div>
-                <span className="bg-primary/10 text-primary text-[10px] px-1.5 py-0.2 rounded-full font-bold">
-                  {users.length}
-                </span>
-              </button>
-
-              {/* Acceso directo a filtro de Carnet Prematuro */}
-              {prematureCount > 0 && (
-                <button
-                  onClick={() => {
-                    setUserStatusFilter('carnet_premature');
-                    setActiveTab('users');
-                    setMobileSidebarOpen(false);
-                  }}
-                  className="w-full text-left px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center justify-between bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm">⚠️</span>
-                    <span className="text-[11px]">Carnet Prematuro</span>
-                  </div>
-                  <span className="bg-amber-200 text-amber-900 text-[10px] px-1.5 py-0.2 rounded-full font-bold">
-                    {prematureCount}
-                  </span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Grupo 3: Operaciones Contables & Envíos */}
-          <div>
-            <div className="px-3 text-[10px] uppercase font-bold tracking-wider text-outline mb-1.5">
-              Finanzas & Correo
-            </div>
-            <div className="space-y-1">
-              <button
-                onClick={() => {
-                  setActiveTab('payments');
-                  setMobileSidebarOpen(false);
-                }}
-                className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-between ${
-                  activeTab === 'payments'
-                    ? 'bg-primary text-white shadow-cloud-sm font-bold'
-                    : 'text-on-surface hover:bg-surface-container'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="text-base">🧾</span>
-                  <span>Comprobantes de Pago</span>
-                </div>
-                <span className="bg-primary/10 text-primary text-[10px] px-1.5 py-0.2 rounded-full font-bold">
-                  {payments.length}
-                </span>
-              </button>
-
-              <button
-                onClick={() => {
-                  setActiveTab('emails');
-                  setMobileSidebarOpen(false);
-                }}
-                className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-between ${
-                  activeTab === 'emails'
-                    ? 'bg-primary text-white shadow-cloud-sm font-bold'
-                    : 'text-on-surface hover:bg-surface-container'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="text-base">✉️</span>
-                  <span>Centro de Mensajería</span>
-                </div>
-              </button>
-            </div>
-          </div>
-
-          {/* Grupo: Actividad y Contenido */}
-          <div>
-            <div className="px-3 text-[10px] uppercase font-bold tracking-wider text-outline mb-1.5">
-              Actividad & Contenido
-            </div>
-            <div className="space-y-1">
-              {[
-                ['activity', 'Actividad en la app'],
-                ['exercises', 'Videos de ejercicios'],
-              ].map(([tabKey, tabLabel]) => (
-                <button
-                  key={tabKey}
-                  onClick={() => {
-                    setActiveTab(tabKey);
-                    setMobileSidebarOpen(false);
-                  }}
-                  className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-between ${
-                    activeTab === tabKey
-                      ? 'bg-primary text-white shadow-cloud-sm font-bold'
-                      : 'text-on-surface hover:bg-surface-container'
-                  }`}
-                >
-                  <span>{tabLabel}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Grupo 4: Cuenta & Seguridad */}
-          <div>
-            <div className="px-3 text-[10px] uppercase font-bold tracking-wider text-outline mb-1.5">
-              Cuenta & Seguridad
-            </div>
-            <div className="space-y-1">
-              <button
-                onClick={() => {
-                  setActiveTab('account');
-                  setMobileSidebarOpen(false);
-                }}
-                className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-between ${
-                  activeTab === 'account'
-                    ? 'bg-primary text-white shadow-cloud-sm font-bold'
-                    : 'text-on-surface hover:bg-surface-container'
-                }`}
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className="text-base">⚙️</span>
-                  <span>Configurar Cuenta</span>
-                </div>
-              </button>
-            </div>
-          </div>
-        </nav>
-
-        {/* Pie del Menú Lateral */}
-        <div className="p-3 border-t border-outline-variant/30 space-y-1">
-          <button
-            onClick={() => loadData(true)}
-            disabled={refreshing}
-            className="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-outline hover:text-on-surface hover:bg-surface-container flex items-center justify-between transition-colors"
-          >
-            <div className="flex items-center gap-2">
-              <span className={`text-sm ${refreshing ? 'animate-spin text-primary' : ''}`}>🔄</span>
-              <span>Sincronizar Datos</span>
-            </div>
-            {refreshing && <span className="text-[10px] text-primary">Cargando...</span>}
-          </button>
-
-          <button
-            onClick={() => {
-              logout();
-              navigate('/admin/login', { replace: true });
-            }}
-            className="w-full px-3 py-2 rounded-xl text-xs font-semibold text-rose-700 hover:bg-rose-50 flex items-center gap-2 transition-colors"
-          >
-            <span>🚪</span>
-            <span>Cerrar Sesión Admin</span>
-          </button>
-        </div>
-      </aside>
-
-      {/* ============================================================== */}
-      {/* ÁREA DE CONTENIDO PRINCIPAL */}
-      {/* ============================================================== */}
       <div className="flex-1 min-w-0 flex flex-col min-h-screen">
-        {/* Top Header Barra Superior */}
-        <header className="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-outline-variant/40 px-4 md:px-8 py-3.5 shadow-cloud-sm flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setMobileSidebarOpen(true)}
-              className="md:hidden p-2 rounded-xl bg-surface-container hover:bg-surface-high text-on-surface"
-              title="Abrir menú"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-            </button>
-
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="font-display font-bold text-lg md:text-xl text-on-surface tracking-tight">
-                  {activeTab === 'metrics' && 'Dashboard de Métricas Operativas'}
-                  {activeTab === 'advanced_metrics' && 'Inteligencia Clínica & Métricas Avanzadas'}
-                  {activeTab === 'earnings' && 'Tablero Contable y Ganancias'}
-                  {activeTab === 'users' && 'Administración de Cuentas y Carnet'}
-                  {activeTab === 'payments' && 'Archivo de Comprobantes de Pago'}
-                  {activeTab === 'emails' && 'Centro de Mensajería y Alertas'}
-                  {activeTab === 'activity' && 'Actividad dentro de la App'}
-                  {activeTab === 'exercises' && 'Videos de Ejercicios para el Parto'}
-                  {activeTab === 'account' && 'Configuración de Cuenta & Seguridad'}
-                </h1>
-                <span className="bg-primary/10 text-primary text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider hidden sm:inline">
-                  Panel Maestro
-                </span>
-              </div>
-              <p className="text-xs text-outline hidden md:block">
-                Plataforma integral de acompañamiento gestacional y salud neonatal
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {prematureCount > 0 && (
-              <button
-                onClick={() => {
-                  setUserStatusFilter('carnet_premature');
-                  setActiveTab('users');
-                }}
-                className="bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-bold text-xs px-3 py-1.5 rounded-full shadow-sm flex items-center gap-1.5 transition-transform active:scale-95 animate-pulse"
-                title="Cuentas con carnet activado prematuramente"
-              >
-                <span>⚠️</span>
-                <span>{prematureCount} Carnet Prematuro</span>
-              </button>
-            )}
-
-            <button
-              onClick={() => loadData(true)}
-              disabled={refreshing}
-              className="p-2 rounded-full hover:bg-surface-container text-outline transition-colors"
-              title="Actualizar datos"
-            >
-              <svg className={`w-5 h-5 ${refreshing ? 'animate-spin text-primary' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
-            </button>
+        <header className="max-w-[1400px] w-full mx-auto px-4 md:px-8 pt-4 md:pt-8 flex items-center gap-3">
+          <button type="button" onClick={() => setMobileSidebarOpen(true)} aria-label="Abrir menú" aria-expanded={mobileSidebarOpen} aria-controls="admin-menu" className="md:hidden icon-btn shrink-0">
+            <ModuleIcon name="menu" className="w-5 h-5" />
+          </button>
+          <div className="min-w-0">
+            <h1 className="page-title leading-tight">{section.label}</h1>
+            <p className="text-sm text-on-surface-variant">{section.hint}</p>
           </div>
         </header>
 
         {/* Contenido Principal */}
         <main className="max-w-[1400px] w-full mx-auto px-4 md:px-8 py-6 flex-1">
-          {/* ============================================================== */}
-          {/* TAB 1: DASHBOARD DE MÉTRICAS GENERALES */}
-          {/* ============================================================== */}
           {activeTab === 'metrics' && (
-            <div className="space-y-8 animate-fadeIn">
-              {/* Banner de Bienvenida */}
-              <div className="bg-gradient-to-r from-primary to-primary/80 rounded-3xl p-6 md:p-8 text-white shadow-cloud flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-                <div>
-                  <span className="text-xs uppercase font-bold tracking-widest text-white/80 bg-white/10 px-3 py-1 rounded-full">
-                    Resumen Operativo en Vivo
-                  </span>
-                  <h2 className="font-display text-2xl md:text-3xl font-bold mt-2">
-                    Estado Global de Cuentas y Suscriptores
-                  </h2>
-                  <p className="text-white/90 text-sm mt-1 max-w-xl">
-                    Supervisa la salud de la plataforma, tasas de vencimiento de planes y toma acción preventiva antes de la caducidad de servicios.
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap gap-2.5">
-                  <button
-                    onClick={() => setActiveTab('advanced_metrics')}
-                    className="bg-white text-primary hover:bg-surface font-semibold text-xs md:text-sm px-4 py-2.5 rounded-full transition-all shadow-sm flex items-center gap-1.5"
-                  >
-                    <span>📈</span>
-                    <span>Ver Métricas Avanzadas</span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      setUserStatusFilter('expiring_soon');
-                      setActiveTab('users');
-                    }}
-                    className="bg-white/20 hover:bg-white/30 text-white font-semibold text-xs md:text-sm px-4 py-2.5 rounded-full backdrop-blur-sm transition-all flex items-center gap-1.5"
-                  >
-                    <span>⚠️</span>
-                    <span>Cuentas Por Vencer ({uMetrics.expiringSoon || 0})</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Tarjetas KPI de Usuarios */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-                {/* Cuentas Activas */}
-                <div
-                  onClick={() => {
-                    setUserStatusFilter('active');
-                    setActiveTab('users');
-                  }}
-                  className="bg-white rounded-3xl p-6 shadow-cloud border border-emerald-100 hover:border-emerald-300 transition-all cursor-pointer group hover:shadow-md"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wide text-emerald-700">
-                      Cuentas Activas
-                    </span>
-                    <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
-                      🟢
-                    </div>
-                  </div>
-                  <div className="font-display font-bold text-3xl md:text-4xl text-on-surface mt-3">
-                    {uMetrics.activeSubscribers || 0}
-                  </div>
-                  <p className="text-xs text-outline mt-2 flex items-center gap-1">
-                    <span>Acceso vigente a módulos clínicos</span>
-                  </p>
-                </div>
-
-                {/* Por Vencer (<= 7 días) */}
-                <div
-                  onClick={() => {
-                    setUserStatusFilter('expiring_soon');
-                    setActiveTab('users');
-                  }}
-                  className="bg-white rounded-3xl p-6 shadow-cloud border border-amber-100 hover:border-amber-300 transition-all cursor-pointer group hover:shadow-md"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wide text-amber-700">
-                      Por Vencer (≤ 7 días)
-                    </span>
-                    <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg">
-                      🟡
-                    </div>
-                  </div>
-                  <div className="font-display font-bold text-3xl md:text-4xl text-on-surface mt-3">
-                    {uMetrics.expiringSoon || 0}
-                  </div>
-                  <p className="text-xs text-amber-600 mt-2 font-medium">
-                    Requieren alerta preventiva de pago
-                  </p>
-                </div>
-
-                {/* Vencidas */}
-                <div
-                  onClick={() => {
-                    setUserStatusFilter('expired');
-                    setActiveTab('users');
-                  }}
-                  className="bg-white rounded-3xl p-6 shadow-cloud border border-rose-100 hover:border-rose-300 transition-all cursor-pointer group hover:shadow-md"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wide text-rose-700">
-                      Cuentas Vencidas
-                    </span>
-                    <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg">
-                      🔴
-                    </div>
-                  </div>
-                  <div className="font-display font-bold text-3xl md:text-4xl text-on-surface mt-3">
-                    {uMetrics.expiredSubscribers || 0}
-                  </div>
-                  <p className="text-xs text-rose-600 mt-2 font-medium">
-                    Planes caducados sin renovación
-                  </p>
-                </div>
-
-                {/* Total Registradas */}
-                <div
-                  onClick={() => {
-                    setUserStatusFilter('all');
-                    setActiveTab('users');
-                  }}
-                  className="bg-white rounded-3xl p-6 shadow-cloud border border-outline-variant/40 hover:border-primary/40 transition-all cursor-pointer group hover:shadow-md"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wide text-primary">
-                      Total Usuarios
-                    </span>
-                    <div className="w-10 h-10 rounded-2xl bg-primary-container/40 text-primary flex items-center justify-center text-lg">
-                      👥
-                    </div>
-                  </div>
-                  <div className="font-display font-bold text-3xl md:text-4xl text-on-surface mt-3">
-                    {uMetrics.totalUsers || 0}
-                  </div>
-                  <p className="text-xs text-outline mt-2">
-                    Cuentas activas en base de datos
-                  </p>
-                </div>
-              </div>
-
-              {/* Métricas Clínicas de Gestación & Salud Infantil */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6">
-                <div
-                  onClick={() => {
-                    setUserStatusFilter('gestating');
-                    setActiveTab('users');
-                  }}
-                  className="bg-white rounded-3xl p-6 shadow-cloud border border-outline-variant/30 hover:border-primary/40 transition-all cursor-pointer"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-outline uppercase tracking-wider">
-                      Mamás en Gestación
-                    </span>
-                    <span className="text-2xl">🤰</span>
-                  </div>
-                  <div className="font-display text-2xl md:text-3xl font-bold text-primary mt-2">
-                    {advGestation.pregnantMothers || gestatingCount}
-                  </div>
-                  <p className="text-xs text-outline mt-1">Semanas 1 a 40 con control prenatal activo</p>
-                </div>
-
-                <div
-                  onClick={() => {
-                    setUserStatusFilter('carnet_born');
-                    setActiveTab('users');
-                  }}
-                  className="bg-white rounded-3xl p-6 shadow-cloud border border-outline-variant/30 hover:border-secondary/40 transition-all cursor-pointer"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-outline uppercase tracking-wider">
-                      Bebés Nacidos (Postnatal)
-                    </span>
-                    <span className="text-2xl">👶</span>
-                  </div>
-                  <div className="font-display text-2xl md:text-3xl font-bold text-secondary mt-2">
-                    {advGestation.bornBabies || bornCount}
-                  </div>
-                  <p className="text-xs text-outline mt-1">Carnet activo: percentiles OMS y vacunas PAI</p>
-                </div>
-
-                <div
-                  onClick={() => {
-                    setUserStatusFilter('carnet_premature');
-                    setActiveTab('users');
-                  }}
-                  className={`bg-white rounded-3xl p-6 shadow-cloud transition-all cursor-pointer ${
-                    prematureCount > 0
-                      ? 'border-2 border-amber-300 bg-amber-50/30 hover:bg-amber-50'
-                      : 'border border-outline-variant/30 hover:border-outline'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-amber-900 uppercase tracking-wider">
-                      Carnets Prematuros
-                    </span>
-                    <span className="text-2xl">⚠️</span>
-                  </div>
-                  <div className="font-display text-2xl md:text-3xl font-bold text-amber-800 mt-2">
-                    {advGestation.prematureCarnetActivations || prematureCount}
-                  </div>
-                  <p className="text-xs text-amber-800 mt-1">Activados antes de la semana 40 (Bloqueables)</p>
-                </div>
-              </div>
-
-              {/* Métricas Secundarias: Bloqueadas, Eliminadas y Gratuitas */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
-                <div className="bg-white rounded-3xl p-6 shadow-cloud border border-outline-variant/30 flex items-center justify-between">
-                  <div>
-                    <span className="text-xs font-bold text-outline uppercase tracking-wider">
-                      Cuentas Gratuitas (Free)
-                    </span>
-                    <div className="font-display text-2xl font-bold text-on-surface mt-1">
-                      {uMetrics.freeUsers || 0}
-                    </div>
-                    <p className="text-xs text-outline mt-1">Sin suscripción activa aún</p>
-                  </div>
-                  <div className="text-3xl">🌱</div>
-                </div>
-
-                <div
-                  onClick={() => {
-                    setUserStatusFilter('blocked');
-                    setActiveTab('users');
-                  }}
-                  className="bg-white rounded-3xl p-6 shadow-cloud border border-outline-variant/30 flex items-center justify-between cursor-pointer hover:border-error/40 transition-colors"
-                >
-                  <div>
-                    <span className="text-xs font-bold text-error uppercase tracking-wider">
-                      Cuentas Bloqueadas
-                    </span>
-                    <div className="font-display text-2xl font-bold text-on-surface mt-1">
-                      {uMetrics.blockedUsers || 0}
-                    </div>
-                    <p className="text-xs text-outline mt-1">Acceso suspendido temporalmente</p>
-                  </div>
-                  <div className="text-3xl">🚫</div>
-                </div>
-
-                <div
-                  onClick={() => {
-                    setUserStatusFilter('deleted');
-                    setActiveTab('users');
-                  }}
-                  className="bg-white rounded-3xl p-6 shadow-cloud border border-outline-variant/30 flex items-center justify-between cursor-pointer hover:border-outline transition-colors"
-                >
-                  <div>
-                    <span className="text-xs font-bold text-outline-variant uppercase tracking-wider">
-                      Cuentas Eliminadas
-                    </span>
-                    <div className="font-display text-2xl font-bold text-on-surface mt-1">
-                      {uMetrics.deletedUsers || 0}
-                    </div>
-                    <p className="text-xs text-outline mt-1">Dadas de baja con soft delete</p>
-                  </div>
-                  <div className="text-3xl">🗑️</div>
-                </div>
-              </div>
-
-              {/* Vista Rápida Financiera dentro del Dashboard */}
-              <div className="bg-white rounded-3xl p-6 md:p-8 shadow-cloud border border-outline-variant/40">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-                  <div>
-                    <h3 className="font-display text-xl font-bold text-on-surface">
-                      Resumen Financiero del Mes
-                    </h3>
-                    <p className="text-xs text-outline">
-                      Comprobantes Nequi y Daviplata registrados y confirmados
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => setActiveTab('earnings')}
-                    className="text-primary hover:underline font-semibold text-xs md:text-sm flex items-center gap-1"
-                  >
-                    <span>Ver Tablero Completo de Ganancias</span>
-                    <span>→</span>
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                  <div className="p-4 rounded-2xl bg-surface-container/60">
-                    <div className="text-xs font-semibold text-outline">Total Recaudado Histórico</div>
-                    <div className="text-xl md:text-2xl font-bold text-primary mt-1">
-                      ${(eMetrics.totalRevenue || 0).toLocaleString('es-CO')} <span className="text-xs font-normal text-outline">COP</span>
-                    </div>
-                  </div>
-                  <div className="p-4 rounded-2xl bg-surface-container/60">
-                    <div className="text-xs font-semibold text-outline">Recaudado Este Mes</div>
-                    <div className="text-xl md:text-2xl font-bold text-emerald-700 mt-1">
-                      ${(eMetrics.thisMonthRevenue || 0).toLocaleString('es-CO')} <span className="text-xs font-normal text-outline">COP</span>
-                    </div>
-                  </div>
-                  <div className="p-4 rounded-2xl bg-surface-container/60">
-                    <div className="text-xs font-semibold text-outline">Esta Semana</div>
-                    <div className="text-xl md:text-2xl font-bold text-tertiary mt-1">
-                      ${(eMetrics.thisWeekRevenue || 0).toLocaleString('es-CO')} <span className="text-xs font-normal text-outline">COP</span>
-                    </div>
-                  </div>
-                  <div className="p-4 rounded-2xl bg-surface-container/60">
-                    <div className="text-xs font-semibold text-outline">Transacciones Aprobadas</div>
-                    <div className="text-xl md:text-2xl font-bold text-on-surface mt-1">
-                      {eMetrics.totalTransactions || 0}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <AdminOverview
+              users={uMetrics}
+              earnings={eMetrics}
+              gestating={advGestation.pregnantMothers || gestatingCount}
+              born={advGestation.bornBabies || bornCount}
+              premature={advGestation.prematureCarnetActivations || prematureCount}
+              onUsers={goToUsers}
+              onTab={selectTab}
+            />
           )}
 
           {/* ============================================================== */}
           {/* TAB 2: MÉTRICAS AVANZADAS (CLÍNICAS, RETENCIÓN & FINANCIERAS) */}
           {/* ============================================================== */}
           {activeTab === 'advanced_metrics' && (
-            <div className="space-y-8 animate-fadeIn">
-              {/* Encabezado */}
-              <div className="bg-gradient-to-r from-secondary to-teal-800 rounded-3xl p-6 md:p-8 text-white shadow-cloud flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-                <div>
-                  <span className="text-xs uppercase font-bold tracking-widest text-teal-200 bg-white/10 px-3 py-1 rounded-full">
-                    Inteligencia Clínica & Métricas Avanzadas
-                  </span>
-                  <h2 className="font-display text-2xl md:text-3xl font-bold mt-2">
-                    Salud Gestacional, Retención y Conversión SaaS
-                  </h2>
-                  <p className="text-white/90 text-sm mt-1 max-w-xl">
-                    Diagnóstico en tiempo real del ciclo reproductivo, uso del carnet postnatal, monetización recurrente y auditoría médica.
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap gap-2.5">
-                  <button
-                    onClick={() => {
-                      setUserStatusFilter('carnet_premature');
-                      setActiveTab('users');
-                    }}
-                    className="bg-white text-secondary hover:bg-surface font-semibold text-xs md:text-sm px-4 py-2.5 rounded-full shadow-sm flex items-center gap-1.5"
-                  >
-                    <span>⚠️</span>
-                    <span>Auditar Carnets Prematuros ({prematureCount})</span>
-                  </button>
-                </div>
-              </div>
-
+            <div className="space-y-8">
               {/* Alerta de Activaciones Prematuras si existen */}
               {prematureCount > 0 && (
                 <div className="p-5 rounded-3xl bg-amber-50 border-2 border-amber-300 text-amber-900 shadow-cloud-sm flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
-                    <span className="text-3xl">⚠️</span>
+                    <span className="text-3xl"><ModuleIcon name="alert" className="w-5 h-5" /></span>
                     <div>
                       <h4 className="font-bold text-sm text-amber-950">
                         Atención: Se detectaron {prematureCount} cuentas con Carnet Infantil activado prematuramente
@@ -1206,9 +539,9 @@ export default function AdminPanel() {
                       setUserStatusFilter('carnet_premature');
                       setActiveTab('users');
                     }}
-                    className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-5 py-2.5 rounded-full shrink-0 shadow-sm transition-transform active:scale-95"
+                    className="bg-amber-800 hover:bg-amber-900 text-white font-bold text-xs px-5 py-2.5 rounded-full shrink-0 shadow-sm transition-transform active:scale-95"
                   >
-                    Revisar y Bloquear Cuentas →
+                    Revisar y Bloquear Cuentas
                   </button>
                 </div>
               )}
@@ -1216,12 +549,12 @@ export default function AdminPanel() {
               {/* Grid 1: Métricas de Crecimiento y Monetización */}
               <div>
                 <h3 className="font-display text-lg font-bold text-on-surface mb-3 flex items-center gap-2">
-                  <span>📊</span> Indicadores Clave de Plataforma (SaaS)
+                  <ModuleIcon name="chart" className="w-4 h-4" /> Indicadores Clave de Plataforma (SaaS)
                 </h3>
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
                   {/* Tasa de Conversión */}
-                  <div className="bg-white rounded-3xl p-6 shadow-cloud border border-outline-variant/30">
-                    <span className="text-xs uppercase font-bold tracking-wider text-outline">
+                  <div className="glass !rounded-[30px] p-6 shadow-cloud border border-outline-variant/30">
+                    <span className="text-xs font-bold text-on-surface-variant">
                       Tasa de Conversión a Pago
                     </span>
                     <div className="font-display font-bold text-3xl md:text-4xl text-primary mt-3">
@@ -1230,41 +563,41 @@ export default function AdminPanel() {
                     <div className="w-full bg-surface-container rounded-full h-2 mt-3 overflow-hidden">
                       <div
                         className="bg-primary h-full rounded-full"
-                        style={{ width: `${advGrowth.conversionRate || 15}%` }}
+                        style={{ width: `${advGrowth.conversionRate ?? (uMetrics.totalUsers ? Math.round(((uMetrics.activeSubscribers || 0) / uMetrics.totalUsers) * 100) : 0)}%` }}
                       />
                     </div>
-                    <p className="text-xs text-outline mt-2">Suscriptoras de pago vs total cuentas</p>
+                    <p className="text-xs text-on-surface-variant mt-2">Suscriptoras de pago vs total cuentas</p>
                   </div>
 
                   {/* MRR Proyectado */}
-                  <div className="bg-white rounded-3xl p-6 shadow-cloud border border-outline-variant/30">
-                    <span className="text-xs uppercase font-bold tracking-wider text-outline">
+                  <div className="glass !rounded-[30px] p-6 shadow-cloud border border-outline-variant/30">
+                    <span className="text-xs font-bold text-on-surface-variant">
                       MRR Proyectado (Mensual)
                     </span>
                     <div className="font-display font-bold text-2xl lg:text-3xl text-emerald-700 mt-3 truncate">
                       ${((uMetrics.activeSubscribers || 0) * (eMetrics.averageTicket || 50000)).toLocaleString('es-CO')}
                     </div>
-                    <p className="text-xs text-outline mt-3">
+                    <p className="text-xs text-on-surface-variant mt-3">
                       Ingreso recurrente estimado de cuentas activas
                     </p>
                   </div>
 
                   {/* ARPU */}
-                  <div className="bg-white rounded-3xl p-6 shadow-cloud border border-outline-variant/30">
-                    <span className="text-xs uppercase font-bold tracking-wider text-outline">
+                  <div className="glass !rounded-[30px] p-6 shadow-cloud border border-outline-variant/30">
+                    <span className="text-xs font-bold text-on-surface-variant">
                       ARPU (Ingreso Medio)
                     </span>
                     <div className="font-display font-bold text-2xl lg:text-3xl text-on-surface mt-3">
                       ${(uMetrics.totalUsers ? Math.round((eMetrics.totalRevenue || 0) / Math.max(uMetrics.totalUsers, 1)) : 0).toLocaleString('es-CO')}
                     </div>
-                    <p className="text-xs text-outline mt-3">
+                    <p className="text-xs text-on-surface-variant mt-3">
                       Valor medio generado por usuaria registrada
                     </p>
                   </div>
 
                   {/* Capital en Riesgo (Vencimiento en 7 días) */}
-                  <div className="bg-white rounded-3xl p-6 shadow-cloud border border-amber-200 bg-amber-50/20">
-                    <span className="text-xs uppercase font-bold tracking-wider text-amber-800">
+                  <div className="glass !rounded-[30px] p-6 shadow-cloud border border-amber-200 bg-amber-50/20">
+                    <span className="text-xs font-bold text-amber-800">
                       Capital por Vencer (≤ 7d)
                     </span>
                     <div className="font-display font-bold text-2xl lg:text-3xl text-amber-900 mt-3">
@@ -1278,17 +611,17 @@ export default function AdminPanel() {
               </div>
 
               {/* Grid 2: Distribución Gestacional por Trimestres */}
-              <div className="bg-white rounded-3xl p-6 md:p-8 shadow-cloud border border-outline-variant/40">
+              <div className="glass !rounded-[30px] p-6 md:p-8 shadow-cloud border border-outline-variant/40">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
                   <div>
                     <h3 className="font-display text-lg font-bold text-on-surface flex items-center gap-2">
-                      <span>🤰</span> Distribución de Etapas Clínicas (Gestación vs Postnatal)
+                      <ModuleIcon name="heart" className="w-4 h-4" /> Distribución de Etapas Clínicas (Gestación vs Postnatal)
                     </h3>
-                    <p className="text-xs text-outline">
+                    <p className="text-xs text-on-surface-variant">
                       Segmentación anatómica y médica de las usuarias en la plataforma
                     </p>
                   </div>
-                  <div className="text-xs text-outline font-semibold">
+                  <div className="text-xs text-on-surface-variant font-semibold">
                     Total usuarias analizadas: <strong className="text-primary">{users.length}</strong>
                   </div>
                 </div>
@@ -1299,21 +632,21 @@ export default function AdminPanel() {
                     (advGestation.trimester1Count || 0) +
                     (advGestation.trimester2Count || 0) +
                     (advGestation.trimester3Count || 0) +
-                    (advGestation.bornBabies || bornCount || 1),
+                    (advGestation.bornBabies || bornCount || 0),
                     1
                   );
-                  const p1 = Math.round(((advGestation.trimester1Count || 1) / totalG) * 100);
-                  const p2 = Math.round(((advGestation.trimester2Count || 1) / totalG) * 100);
-                  const p3 = Math.round(((advGestation.trimester3Count || 1) / totalG) * 100);
-                  const pBorn = Math.round(((advGestation.bornBabies || bornCount || 1) / totalG) * 100);
+                  const p1 = Math.round(((advGestation.trimester1Count || 0) / totalG) * 100);
+                  const p2 = Math.round(((advGestation.trimester2Count || 0) / totalG) * 100);
+                  const p3 = Math.round(((advGestation.trimester3Count || 0) / totalG) * 100);
+                  const pBorn = Math.round(((advGestation.bornBabies || bornCount || 0) / totalG) * 100);
 
                   return (
                     <div className="space-y-4">
                       <div className="w-full h-5 rounded-full bg-surface-container flex overflow-hidden shadow-inner">
-                        <div style={{ width: `${Math.max(p1, 10)}%` }} className="bg-emerald-500 transition-all" title="1er Trimestre" />
-                        <div style={{ width: `${Math.max(p2, 10)}%` }} className="bg-sky-500 transition-all" title="2do Trimestre" />
-                        <div style={{ width: `${Math.max(p3, 10)}%` }} className="bg-amber-500 transition-all" title="3er Trimestre" />
-                        <div style={{ width: `${Math.max(pBorn, 10)}%` }} className="bg-primary transition-all" title="Bebés Nacidos" />
+                        <div style={{ width: `${p1}%` }} className="bg-emerald-500 transition-all" title="1er Trimestre" />
+                        <div style={{ width: `${p2}%` }} className="bg-sky-500 transition-all" title="2do Trimestre" />
+                        <div style={{ width: `${p3}%` }} className="bg-amber-500 transition-all" title="3er Trimestre" />
+                        <div style={{ width: `${pBorn}%` }} className="bg-primary transition-all" title="Bebés Nacidos" />
                       </div>
 
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-2">
@@ -1325,7 +658,7 @@ export default function AdminPanel() {
                           <div className="font-display font-bold text-xl text-emerald-800 mt-2">
                             {advGestation.trimester1Count || 0} mamás
                           </div>
-                          <p className="text-[11px] text-emerald-700 mt-1">Semanas 1 a 13 · Órganogénesis</p>
+                          <p className="text-xs text-emerald-700 mt-1">Semanas 1 a 13 · Órganogénesis</p>
                         </div>
 
                         <div className="p-4 rounded-2xl bg-sky-50 border border-sky-200">
@@ -1336,7 +669,7 @@ export default function AdminPanel() {
                           <div className="font-display font-bold text-xl text-sky-800 mt-2">
                             {advGestation.trimester2Count || 0} mamás
                           </div>
-                          <p className="text-[11px] text-sky-700 mt-1">Semanas 14 a 27 · Crecimiento rápido</p>
+                          <p className="text-xs text-sky-700 mt-1">Semanas 14 a 27 · Crecimiento rápido</p>
                         </div>
 
                         <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200">
@@ -1347,7 +680,7 @@ export default function AdminPanel() {
                           <div className="font-display font-bold text-xl text-amber-800 mt-2">
                             {advGestation.trimester3Count || 0} mamás
                           </div>
-                          <p className="text-[11px] text-amber-700 mt-1">Semanas 28 a 40 · Maduración fetal</p>
+                          <p className="text-xs text-amber-700 mt-1">Semanas 28 a 40 · Maduración fetal</p>
                         </div>
 
                         <div className="p-4 rounded-2xl bg-primary/10 border border-primary/20">
@@ -1358,7 +691,7 @@ export default function AdminPanel() {
                           <div className="font-display font-bold text-xl text-primary mt-2">
                             {advGestation.bornBabies || bornCount} bebés
                           </div>
-                          <p className="text-[11px] text-primary/80 mt-1">Curvas OMS y Vacunas PAI</p>
+                          <p className="text-xs text-primary/80 mt-1">Curvas OMS y Vacunas PAI</p>
                         </div>
                       </div>
                     </div>
@@ -1369,16 +702,16 @@ export default function AdminPanel() {
               {/* Grid 3: Registros Recientes y Canales de Monetización */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Nuevos Registros */}
-                <div className="bg-white rounded-3xl p-6 md:p-7 shadow-cloud border border-outline-variant/40">
+                <div className="glass !rounded-[30px] p-6 md:p-7 shadow-cloud border border-outline-variant/40">
                   <h3 className="font-display text-base font-bold text-on-surface mb-4 flex items-center gap-2">
-                    <span>🌱</span> Adquisición de Cuentas Recientes
+                    <ModuleIcon name="sprout" className="w-4 h-4" /> Adquisición de Cuentas Recientes
                   </h3>
 
                   <div className="space-y-4">
                     <div className="p-4 rounded-2xl bg-surface-container/60 flex items-center justify-between">
                       <div>
                         <div className="text-xs font-bold text-on-surface">Nuevos registros en los últimos 7 días</div>
-                        <div className="text-[11px] text-outline mt-0.5">Última semana móvil</div>
+                        <div className="text-xs text-on-surface-variant mt-0.5">Última semana móvil</div>
                       </div>
                       <span className="font-display font-bold text-2xl text-primary">
                         +{advGrowth.newUsersLast7Days || users.filter(u => new Date(u.createdAt) >= new Date(Date.now() - 7*86400000)).length}
@@ -1388,7 +721,7 @@ export default function AdminPanel() {
                     <div className="p-4 rounded-2xl bg-surface-container/60 flex items-center justify-between">
                       <div>
                         <div className="text-xs font-bold text-on-surface">Nuevos registros en los últimos 30 días</div>
-                        <div className="text-[11px] text-outline mt-0.5">Mes en curso</div>
+                        <div className="text-xs text-on-surface-variant mt-0.5">Mes en curso</div>
                       </div>
                       <span className="font-display font-bold text-2xl text-secondary">
                         +{advGrowth.newUsersLast30Days || users.filter(u => new Date(u.createdAt) >= new Date(Date.now() - 30*86400000)).length}
@@ -1398,7 +731,7 @@ export default function AdminPanel() {
                     <div className="p-4 rounded-2xl bg-surface-container/60 flex items-center justify-between">
                       <div>
                         <div className="text-xs font-bold text-on-surface">Tasa de abandono (Churn Rate)</div>
-                        <div className="text-[11px] text-outline mt-0.5">Cuentas que caducaron sin renovación</div>
+                        <div className="text-xs text-on-surface-variant mt-0.5">Cuentas que caducaron sin renovación</div>
                       </div>
                       <span className="font-display font-bold text-2xl text-rose-700">
                         {uMetrics.totalUsers ? Math.round(((uMetrics.expiredSubscribers || 0) / uMetrics.totalUsers) * 100) : 0}%
@@ -1408,9 +741,9 @@ export default function AdminPanel() {
                 </div>
 
                 {/* Resumen de Canales de Cobro */}
-                <div className="bg-white rounded-3xl p-6 md:p-7 shadow-cloud border border-outline-variant/40">
+                <div className="glass !rounded-[30px] p-6 md:p-7 shadow-cloud border border-outline-variant/40">
                   <h3 className="font-display text-base font-bold text-on-surface mb-4 flex items-center gap-2">
-                    <span>💳</span> Desglose de Recaudación por Medio de Pago
+                    <ModuleIcon name="money" className="w-4 h-4" /> Desglose de Recaudación por Medio de Pago
                   </h3>
 
                   <div className="space-y-3">
@@ -1432,7 +765,7 @@ export default function AdminPanel() {
                       );
                     })}
                     {(!eMetrics.revenueByMethod || eMetrics.revenueByMethod.length === 0) && (
-                      <p className="text-xs text-outline py-4 text-center">Sin recaudación registrada aún.</p>
+                      <p className="text-xs text-on-surface-variant py-4 text-center">Sin recaudación registrada aún.</p>
                     )}
                   </div>
                 </div>
@@ -1444,22 +777,13 @@ export default function AdminPanel() {
           {/* TAB 3: TABLERO DE GANANCIAS */}
           {/* ============================================================== */}
           {activeTab === 'earnings' && (
-            <div className="space-y-8 animate-fadeIn">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                  <h2 className="font-display text-2xl md:text-3xl font-bold text-on-surface">
-                    Tablero Financiero y Ganancias
-                  </h2>
-                  <p className="text-sm text-outline">
-                    Seguimiento detallado de flujos de dinero, métodos de pago y planes suscritos en Colombia
-                  </p>
-                </div>
-
+            <div className="space-y-8">
+              <div className="flex flex-col md:flex-row md:items-center justify-end gap-4">
                 <button
                   onClick={() => handleOpenPaymentModal()}
                   className="bg-primary text-on-primary font-semibold text-sm px-5 py-3 rounded-full shadow-cloud-sm flex items-center gap-2 hover:opacity-95 transition-transform active:scale-95 self-start md:self-auto"
                 >
-                  <span>💳</span>
+                  <ModuleIcon name="money" className="w-4 h-4" />
                   <span>Registrar Comprobante de Pago</span>
                 </button>
               </div>
@@ -1467,7 +791,7 @@ export default function AdminPanel() {
               {/* Tarjetas Principales de Ingresos */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
                 <div className="bg-gradient-to-br from-emerald-700 to-teal-800 text-white rounded-3xl p-6 shadow-cloud">
-                  <span className="text-xs uppercase font-bold tracking-wider text-emerald-200">
+                  <span className="text-xs font-bold text-emerald-200">
                     Total Histórico Recaudado
                   </span>
                   <div className="font-display font-bold text-3xl md:text-4xl mt-3">
@@ -1478,38 +802,38 @@ export default function AdminPanel() {
                   </p>
                 </div>
 
-                <div className="bg-white rounded-3xl p-6 shadow-cloud border border-outline-variant/40">
-                  <span className="text-xs uppercase font-bold tracking-wider text-outline">
+                <div className="glass !rounded-[30px] p-6 shadow-cloud border border-outline-variant/40">
+                  <span className="text-xs font-bold text-on-surface-variant">
                     Recaudado Este Mes
                   </span>
                   <div className="font-display font-bold text-3xl md:text-4xl text-emerald-700 mt-3">
                     ${(eMetrics.thisMonthRevenue || 0).toLocaleString('es-CO')}
                   </div>
-                  <p className="text-xs text-outline mt-2">
+                  <p className="text-xs text-on-surface-variant mt-2">
                     Mes en curso ({new Date().toLocaleDateString('es-CO', { month: 'long', year: 'numeric', timeZone: APP_TZ })})
                   </p>
                 </div>
 
-                <div className="bg-white rounded-3xl p-6 shadow-cloud border border-outline-variant/40">
-                  <span className="text-xs uppercase font-bold tracking-wider text-outline">
+                <div className="glass !rounded-[30px] p-6 shadow-cloud border border-outline-variant/40">
+                  <span className="text-xs font-bold text-on-surface-variant">
                     Recaudado Esta Semana
                   </span>
                   <div className="font-display font-bold text-3xl md:text-4xl text-primary mt-3">
                     ${(eMetrics.thisWeekRevenue || 0).toLocaleString('es-CO')}
                   </div>
-                  <p className="text-xs text-outline mt-2">
+                  <p className="text-xs text-on-surface-variant mt-2">
                     Últimos 7 días móviles
                   </p>
                 </div>
 
-                <div className="bg-white rounded-3xl p-6 shadow-cloud border border-outline-variant/40">
-                  <span className="text-xs uppercase font-bold tracking-wider text-outline">
+                <div className="glass !rounded-[30px] p-6 shadow-cloud border border-outline-variant/40">
+                  <span className="text-xs font-bold text-on-surface-variant">
                     Ticket Promedio
                   </span>
                   <div className="font-display font-bold text-3xl md:text-4xl text-on-surface mt-3">
                     ${(eMetrics.averageTicket || 0).toLocaleString('es-CO')}
                   </div>
-                  <p className="text-xs text-outline mt-2">
+                  <p className="text-xs text-on-surface-variant mt-2">
                     Valor medio por suscripción cancelada
                   </p>
                 </div>
@@ -1518,16 +842,16 @@ export default function AdminPanel() {
               {/* Gráficos de Recaudación y Distribución */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Gráfico Mensual */}
-                <div className="lg:col-span-2 bg-white rounded-3xl p-6 md:p-8 shadow-cloud border border-outline-variant/40">
+                <div className="lg:col-span-2 glass !rounded-[30px] p-6 md:p-8 shadow-cloud border border-outline-variant/40">
                   <h3 className="font-display text-lg font-bold text-on-surface mb-2">
                     Historial de Ingresos Mensuales
                   </h3>
-                  <p className="text-xs text-outline mb-6">
+                  <p className="text-xs text-on-surface-variant mb-6">
                     Comportamiento de recaudación en los últimos meses
                   </p>
 
                   {(!eMetrics.monthlyRevenueChart || eMetrics.monthlyRevenueChart.length === 0) ? (
-                    <div className="py-12 text-center text-outline text-sm">
+                    <div className="py-12 text-center text-on-surface-variant text-sm">
                       No hay datos de recaudación registrados en los últimos meses.
                     </div>
                   ) : (
@@ -1538,14 +862,14 @@ export default function AdminPanel() {
                           const heightPct = Math.round((m.total / maxVal) * 100);
                           return (
                             <div key={m.monthKey} className="flex-1 flex flex-col items-center gap-2 group">
-                              <span className="text-[11px] font-bold text-on-surface opacity-0 group-hover:opacity-100 transition-opacity">
+                              <span className="text-xs font-bold text-on-surface opacity-0 group-hover:opacity-100 transition-opacity">
                                 ${m.total.toLocaleString('es-CO')}
                               </span>
                               <div
                                 style={{ height: `${Math.max(heightPct, 6)}%` }}
                                 className="w-full max-w-[48px] rounded-t-xl bg-gradient-to-t from-primary to-primary-container transition-all group-hover:opacity-90 relative"
                               />
-                              <span className="text-[11px] text-outline font-medium capitalize mt-1">
+                              <span className="text-xs text-on-surface-variant font-medium capitalize mt-1">
                                 {m.monthName}
                               </span>
                             </div>
@@ -1558,40 +882,40 @@ export default function AdminPanel() {
 
                 {/* Desglose por Medio de Pago y Planes */}
                 <div className="space-y-6">
-                  <div className="bg-white rounded-3xl p-6 shadow-cloud border border-outline-variant/40">
+                  <div className="glass !rounded-[30px] p-6 shadow-cloud border border-outline-variant/40">
                     <h3 className="font-display text-base font-bold text-on-surface mb-3">
                       Ingresos por Medio de Pago
                     </h3>
                     <div className="space-y-3">
                       {(eMetrics.revenueByMethod || []).map((method) => (
                         <div key={method.method} className="flex items-center justify-between text-sm">
-                          <span className="text-outline font-medium">{method.method}</span>
+                          <span className="text-on-surface-variant font-medium">{method.method}</span>
                           <span className="font-bold text-on-surface">
                             ${method.totalAmount.toLocaleString('es-CO')} ({method.count})
                           </span>
                         </div>
                       ))}
                       {(!eMetrics.revenueByMethod || eMetrics.revenueByMethod.length === 0) && (
-                        <p className="text-xs text-outline py-2">Sin pagos registrados aún.</p>
+                        <p className="text-xs text-on-surface-variant py-2">Sin pagos registrados aún.</p>
                       )}
                     </div>
                   </div>
 
-                  <div className="bg-white rounded-3xl p-6 shadow-cloud border border-outline-variant/40">
+                  <div className="glass !rounded-[30px] p-6 shadow-cloud border border-outline-variant/40">
                     <h3 className="font-display text-base font-bold text-on-surface mb-3">
                       Distribución por Plan
                     </h3>
                     <div className="space-y-3">
                       {(eMetrics.revenueByPlan || []).map((plan) => (
                         <div key={plan.plan} className="flex items-center justify-between text-sm">
-                          <span className="capitalize text-outline font-medium">{plan.plan}</span>
+                          <span className="capitalize text-on-surface-variant font-medium">{plan.plan}</span>
                           <span className="font-bold text-emerald-700">
                             ${plan.totalAmount.toLocaleString('es-CO')} COP
                           </span>
                         </div>
                       ))}
                       {(!eMetrics.revenueByPlan || eMetrics.revenueByPlan.length === 0) && (
-                        <p className="text-xs text-outline py-2">Sin planes registrados aún.</p>
+                        <p className="text-xs text-on-surface-variant py-2">Sin planes registrados aún.</p>
                       )}
                     </div>
                   </div>
@@ -1599,7 +923,7 @@ export default function AdminPanel() {
               </div>
 
               {/* Últimos Comprobantes de Pago Registrados */}
-              <div className="bg-white rounded-3xl p-6 md:p-8 shadow-cloud border border-outline-variant/40">
+              <div className="glass !rounded-[30px] p-6 md:p-8 shadow-cloud border border-outline-variant/40">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="font-display text-lg font-bold text-on-surface">
                     Últimos Pagos Confirmados
@@ -1608,14 +932,14 @@ export default function AdminPanel() {
                     onClick={() => setActiveTab('payments')}
                     className="text-primary hover:underline text-xs font-semibold"
                   >
-                    Ver todos los comprobantes →
+                    Ver todos los comprobantes
                   </button>
                 </div>
 
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <thead>
-                      <tr className="border-b border-outline-variant/30 text-outline text-xs uppercase tracking-wider">
+                      <tr className="border-b border-outline-variant/30 text-on-surface-variant text-xs">
                         <th className="py-3 px-4">N° Transacción</th>
                         <th className="py-3 px-4">Fecha y Hora</th>
                         <th className="py-3 px-4">Teléfono Transferente</th>
@@ -1640,14 +964,14 @@ export default function AdminPanel() {
                             {p.user ? (
                               <div>
                                 <div className="font-semibold">{p.user.firstName} {p.user.lastName}</div>
-                                <div className="text-xs text-outline">{p.user.email}</div>
+                                <div className="text-xs text-on-surface-variant">{p.user.email}</div>
                               </div>
                             ) : (
-                              <span className="text-outline text-xs italic">Sin usuaria vinculada</span>
+                              <span className="text-on-surface-variant text-xs italic">Sin usuaria vinculada</span>
                             )}
                           </td>
                           <td className="py-3.5 px-4">
-                            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            <span className="inline-block whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
                               {p.paymentMethod || 'Nequi'}
                             </span>
                           </td>
@@ -1658,7 +982,7 @@ export default function AdminPanel() {
                       ))}
                       {(!eMetrics.recentPayments || eMetrics.recentPayments.length === 0) && (
                         <tr>
-                          <td colSpan="6" className="py-8 text-center text-outline">
+                          <td colSpan="6" className="py-8 text-center text-on-surface-variant">
                             No hay comprobantes de pago registrados aún.
                           </td>
                         </tr>
@@ -1674,23 +998,14 @@ export default function AdminPanel() {
           {/* TAB 4: ADMINISTRAR CUENTAS (USUARIOS & CONTROL DE CARNET) */}
           {/* ============================================================== */}
           {activeTab === 'users' && (
-            <div className="space-y-6 animate-fadeIn">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                  <h2 className="font-display text-2xl md:text-3xl font-bold text-on-surface">
-                    Administración de Cuentas y Carnet Infantil
-                  </h2>
-                  <p className="text-sm text-outline">
-                    Control de accesos, bloqueo/desbloqueo de cuentas, reversión del carnet infantil prematuro y renovación de planes
-                  </p>
-                </div>
-
+            <div className="space-y-6">
+              <div className="flex flex-col md:flex-row md:items-center justify-end gap-4">
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => handleOpenEmailModal()}
                     className="bg-surface-container hover:bg-surface-high text-on-surface font-semibold text-xs md:text-sm px-4 py-2.5 rounded-full border border-outline-variant/50 flex items-center gap-1.5"
                   >
-                    <span>✉️</span>
+                    <ModuleIcon name="mail" className="w-4 h-4" />
                     <span>Mensaje a Grupo</span>
                   </button>
                   <button
@@ -1704,10 +1019,10 @@ export default function AdminPanel() {
               </div>
 
               {/* Barra de Filtros y Búsqueda */}
-              <div className="bg-white rounded-3xl p-4 md:p-6 shadow-cloud border border-outline-variant/40 space-y-4">
+              <div className="glass !rounded-[30px] p-4 md:p-6 shadow-cloud border border-outline-variant/40 space-y-4">
                 <div className="flex flex-col md:flex-row items-center gap-4">
                   <div className="relative flex-1 w-full">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-outline">🔍</span>
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant"><ModuleIcon name="search" className="w-5 h-5" /></span>
                     <input
                       type="text"
                       value={userSearch}
@@ -1718,14 +1033,15 @@ export default function AdminPanel() {
                     {userSearch && (
                       <button
                         onClick={() => setUserSearch('')}
-                        className="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-outline hover:text-on-surface"
+                        aria-label="Borrar búsqueda"
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-on-surface-variant hover:text-on-surface"
                       >
-                        ✕
+                        <ModuleIcon name="close" className="w-5 h-5" />
                       </button>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-2 text-xs text-outline font-semibold self-end md:self-auto">
+                  <div className="flex items-center gap-2 text-xs text-on-surface-variant font-semibold self-end md:self-auto">
                     <span>Mostrando:</span>
                     <strong className="text-primary">{filteredUsers.length}</strong>
                     <span>de {users.length} cuentas</span>
@@ -1736,16 +1052,16 @@ export default function AdminPanel() {
                 <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
                   {[
                     { key: 'all', label: 'Todas las Cuentas', count: users.filter(u => !u.isDeleted).length },
-                    { key: 'active', label: 'Activas', count: uMetrics.activeSubscribers || 0, badge: '🟢' },
-                    { key: 'expiring_soon', label: 'Por Vencer (≤7d)', count: uMetrics.expiringSoon || 0, badge: '🟡' },
-                    { key: 'expired', label: 'Vencidas', count: uMetrics.expiredSubscribers || 0, badge: '🔴' },
-                    { key: 'free', label: 'Gratuitas', count: uMetrics.freeUsers || 0, badge: '🌱' },
-                    { key: 'carnet_premature', label: '⚠️ Carnet Prematuro', count: prematureCount, badge: '⚠️', highlight: prematureCount > 0 },
-                    { key: 'carnet_born', label: '👶 Bebé Nacido', count: bornCount, badge: '👶' },
-                    { key: 'gestating', label: '🤰 En Gestación', count: gestatingCount, badge: '🤰' },
-                    { key: 'carnet_blocked', label: '🔒 Carnet Bloqueado', count: carnetLockedCount, badge: '🔒' },
-                    { key: 'blocked', label: 'Bloqueadas', count: uMetrics.blockedUsers || 0, badge: '🚫' },
-                    { key: 'deleted', label: 'Eliminadas', count: uMetrics.deletedUsers || 0, badge: '🗑️' },
+                    { key: 'active', label: 'Activas', count: uMetrics.activeSubscribers || 0 },
+                    { key: 'expiring_soon', label: 'Por Vencer (≤7d)', count: uMetrics.expiringSoon || 0 },
+                    { key: 'expired', label: 'Vencidas', count: uMetrics.expiredSubscribers || 0 },
+                    { key: 'free', label: 'Gratuitas', count: uMetrics.freeUsers || 0 },
+                    { key: 'carnet_premature', label: 'Carnet Prematuro', count: prematureCount, highlight: prematureCount > 0 },
+                    { key: 'carnet_born', label: 'Bebé Nacido', count: bornCount },
+                    { key: 'gestating', label: 'En Gestación', count: gestatingCount },
+                    { key: 'carnet_blocked', label: 'Carnet Bloqueado', count: carnetLockedCount },
+                    { key: 'blocked', label: 'Bloqueadas', count: uMetrics.blockedUsers || 0 },
+                    { key: 'deleted', label: 'Eliminadas', count: uMetrics.deletedUsers || 0 },
                   ].map((f) => (
                     <button
                       key={f.key}
@@ -1758,20 +1074,19 @@ export default function AdminPanel() {
                           : 'bg-surface-container/70 text-on-surface-variant hover:bg-surface-container'
                       }`}
                     >
-                      {f.badge && <span>{f.badge}</span>}
                       <span>{f.label}</span>
-                      <span className="text-[10px] opacity-80">({f.count})</span>
+                      <span className="text-xs opacity-80">({f.count})</span>
                     </button>
                   ))}
                 </div>
               </div>
 
               {/* Tabla de Usuarios */}
-              <div className="bg-white rounded-3xl shadow-cloud border border-outline-variant/40 overflow-hidden">
+              <div className="glass !rounded-[30px] shadow-cloud border border-outline-variant/40 overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <thead>
-                      <tr className="bg-surface-low border-b border-outline-variant/30 text-outline text-xs uppercase tracking-wider font-semibold">
+                      <tr className="bg-surface-low border-b border-outline-variant/30 text-on-surface-variant text-xs font-semibold">
                         <th className="py-3.5 px-4">Usuaria</th>
                         <th className="py-3.5 px-4">Etapa / Carnet</th>
                         <th className="py-3.5 px-4">Estado Suscripción</th>
@@ -1802,19 +1117,19 @@ export default function AdminPanel() {
                                   <div className="font-semibold text-on-surface flex items-center gap-1.5">
                                     <span>{u.firstName} {u.lastName}</span>
                                     {u.role === 'admin' && (
-                                      <span className="text-[10px] bg-primary text-white px-1.5 py-0.2 rounded-full font-bold">
+                                      <span className="text-xs bg-primary text-white px-1.5 py-0.2 rounded-full font-bold">
                                         ADMIN
                                       </span>
                                     )}
                                     {isSelf && (
-                                      <span className="text-[10px] bg-tertiary-container text-tertiary px-1.5 py-0.2 rounded-full">
+                                      <span className="text-xs bg-tertiary-container text-tertiary px-1.5 py-0.2 rounded-full">
                                         TÚ
                                       </span>
                                     )}
                                   </div>
-                                  <div className="text-xs text-outline">{u.email}</div>
+                                  <div className="text-xs text-on-surface-variant">{u.email}</div>
                                   {u.phone && (
-                                    <div className="text-[11px] text-tertiary font-medium">📞 {u.phone}</div>
+                                    <div className="text-xs text-tertiary font-medium">{u.phone}</div>
                                   )}
                                 </div>
                               </div>
@@ -1824,65 +1139,65 @@ export default function AdminPanel() {
                             <td className="py-3.5 px-4 text-xs">
                               {u.babyStatus?.isPrematurelyActivated ? (
                                 <div className="flex flex-col gap-1 items-start">
-                                  <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300 animate-pulse flex items-center gap-1">
-                                    <span>⚠️</span>
+                                  <span className="whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 flex items-center gap-1">
+                                    <ModuleIcon name="alert" className="w-4 h-4" />
                                     <span>Carnet Prematuro (Sem {u.babyStatus.gestationalWeek})</span>
                                   </span>
                                   <button
                                     onClick={() => handleOpenCarnetModal(u)}
-                                    className="text-[10px] text-amber-800 hover:underline font-bold flex items-center gap-0.5"
+                                    className="text-xs text-amber-800 hover:underline font-bold flex items-center gap-0.5"
                                   >
-                                    <span>🔒 Bloquear / Volver a Gestación</span>
+                                    <span>Bloquear / Volver a Gestación</span>
                                   </button>
                                 </div>
                               ) : u.babyStatus?.carnetLockedByAdmin ? (
                                 <div className="flex flex-col gap-1 items-start">
-                                  <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-800 border border-rose-200 flex items-center gap-1">
-                                    <span>🔒</span>
+                                  <span className="whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-800 border border-rose-200 flex items-center gap-1">
+                                    <ModuleIcon name="lock" className="w-4 h-4" />
                                     <span>Carnet Bloqueado (Sem {u.babyStatus?.gestationalWeek ?? '?'})</span>
                                   </span>
                                   <button
                                     onClick={() => handleOpenCarnetModal(u)}
-                                    className="text-[10px] text-primary hover:underline font-bold"
+                                    className="text-xs text-primary hover:underline font-bold"
                                   >
-                                    <span>🔓 Habilitar Carnet</span>
+                                    <span>Habilitar Carnet</span>
                                   </button>
                                 </div>
                               ) : u.babyStatus?.isBorn ? (
                                 <div className="flex items-center gap-1.5">
-                                  <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                                    👶 Bebé Nacido (Carnet Activo)
+                                  <span className="inline-block whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                    Bebé Nacido (Carnet Activo)
                                   </span>
                                 </div>
                               ) : u.babyStatus?.hasBaby ? (
-                                <span className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-purple-50 text-purple-800 border border-purple-200">
-                                  🤰 Gestación (Sem {u.babyStatus.gestationalWeek ?? '?'})
+                                <span className="inline-block whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-medium bg-purple-50 text-purple-800 border border-purple-200">
+                                  Gestación (Sem {u.babyStatus.gestationalWeek ?? '?'})
                                 </span>
                               ) : (
-                                <span className="text-outline text-xs italic">Sin ficha activa</span>
+                                <span className="text-on-surface-variant text-xs italic">Sin ficha activa</span>
                               )}
                             </td>
 
                             {/* Estado de Suscripción */}
                             <td className="py-3.5 px-4">
                               {u.isVip ? (
-                                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
-                                  ⭐ VIP TOTAL
+                                <span className="inline-block whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                                  VIP TOTAL
                                 </span>
                               ) : u.subscriptionStatus === 'active' ? (
-                                <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                                  🟢 Activa
+                                <span className="inline-block whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                  Activa
                                 </span>
                               ) : u.subscriptionStatus === 'expiring_soon' ? (
-                                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300 animate-pulse">
-                                  🟡 Vence en {u.daysRemaining}d
+                                <span className="inline-block whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-300">
+                                  Vence en {u.daysRemaining}d
                                 </span>
                               ) : u.subscriptionStatus === 'expired' ? (
-                                <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200">
-                                  🔴 Vencida
+                                <span className="inline-block whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200">
+                                  Vencida
                                 </span>
                               ) : (
-                                <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700">
+                                <span className="inline-block whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700">
                                   Gratuita
                                 </span>
                               )}
@@ -1902,14 +1217,14 @@ export default function AdminPanel() {
                                   <div className="font-semibold text-on-surface">
                                     {formatInAppTz(u.subscriptionExpiresAt, { day: 'numeric', month: 'numeric', year: 'numeric' })}
                                   </div>
-                                  <div className="text-outline text-[11px]">
+                                  <div className="text-on-surface-variant text-xs">
                                     {u.daysRemaining > 0
                                       ? `${u.daysRemaining} días restantes`
                                       : `Venció hace ${Math.abs(u.daysRemaining)} días`}
                                   </div>
                                 </div>
                               ) : (
-                                <span className="text-outline italic">Sin fecha de corte</span>
+                                <span className="text-on-surface-variant italic">Sin fecha de corte</span>
                               )}
                             </td>
 
@@ -1920,12 +1235,12 @@ export default function AdminPanel() {
                                   <span className="font-bold text-emerald-700">
                                     {u.totalPaymentsCount} comprobante(s)
                                   </span>
-                                  <div className="text-outline text-[11px]">
+                                  <div className="text-on-surface-variant text-xs">
                                     ${(u.totalPaidAmount || 0).toLocaleString('es-CO')} COP
                                   </div>
                                 </div>
                               ) : (
-                                <span className="text-outline italic">0 pagos</span>
+                                <span className="text-on-surface-variant italic">0 pagos</span>
                               )}
                             </td>
 
@@ -1933,22 +1248,22 @@ export default function AdminPanel() {
                             <td className="py-3.5 px-4 text-xs">
                               {u.isDeleted ? (
                                 <span className="px-2 py-0.5 rounded-full font-bold bg-gray-200 text-gray-700">
-                                  🗑️ Eliminada
+                                  Eliminada
                                 </span>
                               ) : u.isBlocked ? (
                                 <div>
                                   <span className="px-2 py-0.5 rounded-full font-bold bg-error-container text-on-error-container">
-                                    🚫 Bloqueada
+                                    Bloqueada
                                   </span>
                                   {u.blockedReason && (
-                                    <div className="text-[10px] text-error mt-0.5 max-w-[120px] truncate" title={u.blockedReason}>
+                                    <div className="text-xs text-error mt-0.5 max-w-[120px] truncate" title={u.blockedReason}>
                                       {u.blockedReason}
                                     </div>
                                   )}
                                 </div>
                               ) : (
                                 <span className="text-emerald-700 font-semibold text-xs">
-                                  ✓ Habilitada
+                                  Habilitada
                                 </span>
                               )}
                             </td>
@@ -1965,7 +1280,7 @@ export default function AdminPanel() {
                                         ? 'text-amber-800 bg-amber-100 hover:bg-amber-200'
                                         : u.babyStatus?.carnetLockedByAdmin
                                         ? 'text-rose-700 bg-rose-50 hover:bg-rose-100'
-                                        : 'text-outline hover:bg-surface-container'
+                                        : 'text-on-surface-variant hover:bg-surface-container'
                                     }`}
                                     title={
                                       u.babyStatus?.isBorn
@@ -1975,7 +1290,7 @@ export default function AdminPanel() {
                                         : 'Gestionar carnet de salud del bebé'
                                     }
                                   >
-                                    {u.babyStatus?.carnetLockedByAdmin ? '🔓' : '🔒'}
+                                    <ModuleIcon name={u.babyStatus?.carnetLockedByAdmin ? 'unlock' : 'lock'} className="w-5 h-5" />
                                   </button>
                                 )}
 
@@ -1985,7 +1300,7 @@ export default function AdminPanel() {
                                   className="p-2 rounded-full hover:bg-surface-container text-tertiary transition-colors"
                                   title="Enviar mensaje al correo"
                                 >
-                                  ✉️
+                                  <ModuleIcon name="mail" className="w-5 h-5" />
                                 </button>
 
                                 {/* Registrar Pago */}
@@ -1994,7 +1309,7 @@ export default function AdminPanel() {
                                   className="p-2 rounded-full hover:bg-surface-container text-emerald-700 transition-colors"
                                   title="Registrar comprobante y asociar"
                                 >
-                                  💳
+                                  <ModuleIcon name="money" className="w-5 h-5" />
                                 </button>
 
                                 {/* Gestionar Suscripción */}
@@ -2003,7 +1318,7 @@ export default function AdminPanel() {
                                   className="p-2 rounded-full hover:bg-surface-container text-primary transition-colors"
                                   title="Activar o cambiar suscripción"
                                 >
-                                  ⚙️
+                                  <ModuleIcon name="settings" className="w-5 h-5" />
                                 </button>
 
                                 {/* Bloquear / Desbloquear Cuenta */}
@@ -2015,7 +1330,7 @@ export default function AdminPanel() {
                                     }`}
                                     title={u.isBlocked ? 'Desbloquear cuenta' : 'Bloquear cuenta'}
                                   >
-                                    {u.isBlocked ? '🔓' : '🚫'}
+                                    <ModuleIcon name={u.isBlocked ? 'unlock' : 'ban'} className="w-5 h-5" />
                                   </button>
                                 )}
 
@@ -2027,7 +1342,7 @@ export default function AdminPanel() {
                                       className="p-2 rounded-full hover:bg-surface-container text-emerald-700 transition-colors"
                                       title="Restaurar cuenta eliminada"
                                     >
-                                      ♻️
+                                      <ModuleIcon name="refresh" className="w-5 h-5" />
                                     </button>
                                   ) : (
                                     <button
@@ -2035,7 +1350,7 @@ export default function AdminPanel() {
                                       className="p-2 rounded-full hover:bg-surface-container text-error transition-colors"
                                       title="Eliminar cuenta"
                                     >
-                                      🗑️
+                                      <ModuleIcon name="trash" className="w-5 h-5" />
                                     </button>
                                   )
                                 )}
@@ -2047,7 +1362,7 @@ export default function AdminPanel() {
 
                       {filteredUsers.length === 0 && (
                         <tr>
-                          <td colSpan="8" className="py-12 text-center text-outline">
+                          <td colSpan="8" className="py-12 text-center text-on-surface-variant">
                             No se encontraron cuentas que coincidan con los filtros aplicados.
                           </td>
                         </tr>
@@ -2063,17 +1378,8 @@ export default function AdminPanel() {
           {/* TAB 5: COMPROBANTES DE PAGO */}
           {/* ============================================================== */}
           {activeTab === 'payments' && (
-            <div className="space-y-6 animate-fadeIn">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                  <h2 className="font-display text-2xl md:text-3xl font-bold text-on-surface">
-                    Registro y Archivo de Comprobantes de Pago
-                  </h2>
-                  <p className="text-sm text-outline">
-                    Conserva el número de transacción, fecha, hora y teléfono de quien transfirió, asociándolo a la cuenta
-                  </p>
-                </div>
-
+            <div className="space-y-6">
+              <div className="flex flex-col md:flex-row md:items-center justify-end gap-4">
                 <button
                   onClick={() => handleOpenPaymentModal()}
                   className="bg-primary text-on-primary font-semibold text-sm px-5 py-3 rounded-full shadow-cloud-sm flex items-center gap-2 hover:opacity-95 transition-transform active:scale-95"
@@ -2084,9 +1390,9 @@ export default function AdminPanel() {
               </div>
 
               {/* Buscador de Comprobantes */}
-              <div className="bg-white rounded-3xl p-4 shadow-cloud border border-outline-variant/40 flex items-center gap-4">
+              <div className="glass !rounded-[30px] p-4 shadow-cloud border border-outline-variant/40 flex items-center gap-4">
                 <div className="relative flex-1">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-outline">🔍</span>
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant"><ModuleIcon name="search" className="w-5 h-5" /></span>
                   <input
                     type="text"
                     value={paymentSearch}
@@ -2095,17 +1401,17 @@ export default function AdminPanel() {
                     className="w-full pl-11 pr-4 py-2.5 bg-surface-container/60 rounded-full text-sm outline-none focus:ring-2 focus:ring-primary/40 border border-outline-variant/30"
                   />
                 </div>
-                <div className="text-xs text-outline font-semibold pr-2">
+                <div className="text-xs text-on-surface-variant font-semibold pr-2">
                   Total comprobantes: <strong className="text-primary">{filteredPayments.length}</strong>
                 </div>
               </div>
 
               {/* Tabla de Comprobantes */}
-              <div className="bg-white rounded-3xl shadow-cloud border border-outline-variant/40 overflow-hidden">
+              <div className="glass !rounded-[30px] shadow-cloud border border-outline-variant/40 overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <thead>
-                      <tr className="bg-surface-low border-b border-outline-variant/30 text-outline text-xs uppercase tracking-wider font-semibold">
+                      <tr className="bg-surface-low border-b border-outline-variant/30 text-on-surface-variant text-xs font-semibold">
                         <th className="py-3.5 px-4">N° Transacción</th>
                         <th className="py-3.5 px-4">Fecha y Hora</th>
                         <th className="py-3.5 px-4">Teléfono Transferente</th>
@@ -2125,7 +1431,7 @@ export default function AdminPanel() {
                             {formatInAppTz(p.paymentDate, { day: 'numeric', month: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' })}
                           </td>
                           <td className="py-3.5 px-4 font-semibold text-on-surface">
-                            📞 {p.phone}
+                            {p.phone}
                           </td>
                           <td className="py-3.5 px-4">
                             {p.user ? (
@@ -2133,10 +1439,10 @@ export default function AdminPanel() {
                                 <div className="font-semibold text-xs text-on-surface">
                                   {p.user.firstName} {p.user.lastName}
                                 </div>
-                                <div className="text-[11px] text-outline">{p.user.email}</div>
+                                <div className="text-xs text-on-surface-variant">{p.user.email}</div>
                               </div>
                             ) : (
-                              <span className="text-xs text-outline italic">Sin asociar a usuaria</span>
+                              <span className="text-xs text-on-surface-variant italic">Sin asociar a usuaria</span>
                             )}
                           </td>
                           <td className="py-3.5 px-4">
@@ -2144,7 +1450,7 @@ export default function AdminPanel() {
                               <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
                                 {p.paymentMethod || 'Nequi'}
                               </span>
-                              <span className="text-[11px] uppercase font-bold text-outline">
+                              <span className="text-xs font-bold text-on-surface-variant">
                                 {p.plan}
                               </span>
                             </div>
@@ -2158,14 +1464,14 @@ export default function AdminPanel() {
                               className="p-1.5 rounded-full hover:bg-error-container/30 text-error transition-colors"
                               title="Eliminar comprobante"
                             >
-                              🗑️
+                              <ModuleIcon name="trash" className="w-5 h-5" />
                             </button>
                           </td>
                         </tr>
                       ))}
                       {filteredPayments.length === 0 && (
                         <tr>
-                          <td colSpan="7" className="py-12 text-center text-outline">
+                          <td colSpan="7" className="py-12 text-center text-on-surface-variant">
                             No se encontraron comprobantes registrados.
                           </td>
                         </tr>
@@ -2181,35 +1487,26 @@ export default function AdminPanel() {
           {/* TAB 6: CENTRO DE MENSAJERÍA DIRECTA Y MASIVA */}
           {/* ============================================================== */}
           {activeTab === 'emails' && (
-            <div className="space-y-6 animate-fadeIn">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                  <h2 className="font-display text-2xl md:text-3xl font-bold text-on-surface">
-                    Centro de Mensajería y Correo Masivo
-                  </h2>
-                  <p className="text-sm text-outline">
-                    Comunícate con tus usuarias a través de Gmail SMTP para renovaciones, bienvenida y soporte
-                  </p>
-                </div>
-
+            <div className="space-y-6">
+              <div className="flex flex-col md:flex-row md:items-center justify-end gap-4">
                 <button
                   onClick={() => handleOpenEmailModal()}
                   className="bg-primary text-white font-semibold text-sm px-5 py-3 rounded-full shadow-cloud-sm flex items-center gap-2 hover:opacity-95 transition-transform active:scale-95"
                 >
-                  <span>✉️</span>
+                  <ModuleIcon name="mail" className="w-4 h-4" />
                   <span>Redactar Nuevo Mensaje</span>
                 </button>
               </div>
 
               {/* Plantillas Rápidas */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="bg-white rounded-3xl p-6 shadow-cloud border border-outline-variant/40 flex flex-col justify-between">
+                <div className="glass !rounded-[30px] p-6 shadow-cloud border border-outline-variant/40 flex flex-col justify-between">
                   <div>
-                    <span className="text-xl">🟡</span>
+                    <span className="text-xl"><ModuleIcon name="hourglass" className="w-5 h-5" /></span>
                     <h4 className="font-display font-bold text-base text-on-surface mt-2">
                       Recordatorio de Vencimiento
                     </h4>
-                    <p className="text-xs text-outline mt-1 leading-relaxed">
+                    <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
                       Envía un correo preventivo a las usuarias que vencen en los próximos 7 días invitándolas a transferir por Nequi/Daviplata.
                     </p>
                   </div>
@@ -2234,13 +1531,13 @@ export default function AdminPanel() {
                   </button>
                 </div>
 
-                <div className="bg-white rounded-3xl p-6 shadow-cloud border border-outline-variant/40 flex flex-col justify-between">
+                <div className="glass !rounded-[30px] p-6 shadow-cloud border border-outline-variant/40 flex flex-col justify-between">
                   <div>
-                    <span className="text-xl">✅</span>
+                    <span className="text-xl"><ModuleIcon name="check" className="w-5 h-5" /></span>
                     <h4 className="font-display font-bold text-base text-on-surface mt-2">
                       Confirmación de Activación
                     </h4>
-                    <p className="text-xs text-outline mt-1 leading-relaxed">
+                    <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
                       Avisa a una usuaria que su comprobante de pago fue revisado y sus módulos han sido habilitados con éxito.
                     </p>
                   </div>
@@ -2265,13 +1562,13 @@ export default function AdminPanel() {
                   </button>
                 </div>
 
-                <div className="bg-white rounded-3xl p-6 shadow-cloud border border-outline-variant/40 flex flex-col justify-between">
+                <div className="glass !rounded-[30px] p-6 shadow-cloud border border-outline-variant/40 flex flex-col justify-between">
                   <div>
-                    <span className="text-xl">💌</span>
+                    <span className="text-xl"><ModuleIcon name="mail" className="w-5 h-5" /></span>
                     <h4 className="font-display font-bold text-base text-on-surface mt-2">
                       Mensaje de Acompañamiento
                     </h4>
-                    <p className="text-xs text-outline mt-1 leading-relaxed">
+                    <p className="text-xs text-on-surface-variant mt-1 leading-relaxed">
                       Dedica unas palabras de ánimo y seguimiento a todas tus usuarias en gestación o con bebés nacidos.
                     </p>
                   </div>
@@ -2301,62 +1598,29 @@ export default function AdminPanel() {
 
           {activeTab === 'activity' && <AdminActivityTab />}
           {activeTab === 'exercises' && <AdminExercisesTab />}
+          {activeTab === 'foods' && <AdminFoodsTab />}
+          {activeTab === 'memories' && <AdminMemoriesTab />}
 
           {/* ============================================================== */}
           {/* TAB 7: CONFIGURACIÓN DE CUENTA DE ADMINISTRADOR */}
           {/* ============================================================== */}
           {activeTab === 'account' && (
-            <div className="space-y-8 animate-fadeIn max-w-5xl">
-              {/* Encabezado del Apartado */}
-              <div className="bg-gradient-to-r from-primary to-primary/80 rounded-3xl p-6 md:p-8 text-white shadow-cloud flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs uppercase font-bold tracking-widest text-white/80 bg-white/10 px-3 py-1 rounded-full">
-                      Perfil de Administrador
-                    </span>
-                    <span className="text-xs font-bold bg-emerald-500/30 text-emerald-100 border border-emerald-400/30 px-2.5 py-0.5 rounded-full">
-                      Acceso Maestro
-                    </span>
-                  </div>
-                  <h2 className="font-display text-2xl md:text-3xl font-bold mt-2">
-                    Configuración de Cuenta & Seguridad
-                  </h2>
-                  <p className="text-white/90 text-sm mt-1 max-w-xl leading-relaxed">
-                    Gestiona tus datos de contacto registrados, actualiza tu nombre y cambia tu contraseña de acceso administrativo con máxima seguridad.
-                  </p>
-                </div>
-
-                <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/20 text-center min-w-[200px]">
-                  <div className="w-14 h-14 mx-auto rounded-full bg-white text-primary font-bold text-2xl flex items-center justify-center shadow-md mb-2">
-                    {user?.firstName ? user.firstName.charAt(0).toUpperCase() : 'A'}
-                  </div>
-                  <div className="font-bold text-sm text-white truncate">
-                    {user?.firstName} {user?.lastName}
-                  </div>
-                  <div className="text-[11px] text-white/80 font-mono truncate">
-                    {user?.email}
-                  </div>
-                  <span className="inline-block mt-2 text-[10px] bg-white/20 text-white font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
-                    Rol: {user?.role || 'admin'}
-                  </span>
-                </div>
-              </div>
-
+            <div className="space-y-8 max-w-5xl">
               {/* Contenedor de 2 Columnas: Datos Registrados + Cambio de Contraseña */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
                 {/* -------------------------------------------------------- */}
                 {/* BLOQUE 1: DATOS REGISTRADOS DEL ADMINISTRADOR */}
                 {/* -------------------------------------------------------- */}
-                <div className="bg-white rounded-3xl p-6 md:p-7 shadow-cloud border border-outline-variant/40 space-y-6">
+                <div className="glass !rounded-[30px] p-6 md:p-7 shadow-cloud border border-outline-variant/40 space-y-6">
                   <div className="flex items-center gap-3 pb-4 border-b border-outline-variant/30">
                     <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center text-xl">
-                      👤
+                      <ModuleIcon name="user" className="w-5 h-5" />
                     </div>
                     <div>
                       <h3 className="font-display font-bold text-lg text-on-surface">
                         Datos Registrados
                       </h3>
-                      <p className="text-xs text-outline">
+                      <p className="text-xs text-on-surface-variant">
                         Información personal asociada a tu perfil en el sistema
                       </p>
                     </div>
@@ -2397,8 +1661,8 @@ export default function AdminPanel() {
                         Teléfono / Celular de Contacto
                       </label>
                       <div className="relative">
-                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-outline">
-                          📞
+                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-on-surface-variant">
+                          <ModuleIcon name="phone" className="w-5 h-5" />
                         </span>
                         <input
                           type="tel"
@@ -2415,22 +1679,22 @@ export default function AdminPanel() {
                         <label className="text-xs font-bold text-on-surface">
                           Correo Electrónico (Login)
                         </label>
-                        <span className="text-[10px] text-outline font-medium">
+                        <span className="text-xs text-on-surface-variant font-medium">
                           No modificable por seguridad
                         </span>
                       </div>
                       <div className="relative">
-                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-outline">
-                          ✉️
+                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-on-surface-variant">
+                          <ModuleIcon name="mail" className="w-5 h-5" />
                         </span>
                         <input
                           type="email"
                           disabled
                           value={user?.email || ''}
-                          className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-outline-variant/30 bg-surface-container/80 text-xs font-mono font-medium text-outline cursor-not-allowed select-all"
+                          className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-outline-variant/30 bg-surface-container/80 text-xs font-mono font-medium text-on-surface-variant cursor-not-allowed select-all"
                         />
                       </div>
-                      <p className="text-[11px] text-outline mt-1.5 leading-relaxed">
+                      <p className="text-xs text-on-surface-variant mt-1.5 leading-relaxed">
                         Este correo es tu identificador maestro de sesión y recuperación del panel administrativo.
                       </p>
                     </div>
@@ -2438,20 +1702,20 @@ export default function AdminPanel() {
                     {/* Resumen de Estado de la Cuenta */}
                     <div className="p-3.5 rounded-2xl bg-surface-container/50 border border-outline-variant/30 space-y-2">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="text-outline">Rol en el Sistema:</span>
-                        <span className="font-bold text-primary uppercase bg-primary/10 px-2 py-0.5 rounded-full text-[10px]">
+                        <span className="text-on-surface-variant">Rol en el Sistema:</span>
+                        <span className="font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full text-xs">
                           {user?.role || 'admin'}
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-xs">
-                        <span className="text-outline">Estado de Cuenta:</span>
-                        <span className="font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full text-[10px]">
+                        <span className="text-on-surface-variant">Estado de Cuenta:</span>
+                        <span className="font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full text-xs">
                           Verificada & Activa
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-xs">
-                        <span className="text-outline">ID de Administrador:</span>
-                        <span className="font-mono text-[10px] text-outline truncate max-w-[180px]">
+                        <span className="text-on-surface-variant">ID de Administrador:</span>
+                        <span className="font-mono text-xs text-on-surface-variant truncate max-w-[180px]">
                           {user?.id || '—'}
                         </span>
                       </div>
@@ -2462,7 +1726,7 @@ export default function AdminPanel() {
                       disabled={savingProfile}
                       className="w-full bg-primary hover:opacity-95 text-white font-semibold text-xs py-3 px-4 rounded-xl shadow-cloud-sm flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-60"
                     >
-                      <span>{savingProfile ? '⏳' : '💾'}</span>
+                      <span><ModuleIcon name={savingProfile ? 'hourglass' : 'check'} className="w-5 h-5" /></span>
                       <span>{savingProfile ? 'Guardando Cambios...' : 'Guardar Cambios de Perfil'}</span>
                     </button>
                   </form>
@@ -2471,16 +1735,16 @@ export default function AdminPanel() {
                 {/* -------------------------------------------------------- */}
                 {/* BLOQUE 2: CAMBIO DE CONTRASEÑA */}
                 {/* -------------------------------------------------------- */}
-                <div className="bg-white rounded-3xl p-6 md:p-7 shadow-cloud border border-outline-variant/40 space-y-6">
+                <div className="glass !rounded-[30px] p-6 md:p-7 shadow-cloud border border-outline-variant/40 space-y-6">
                   <div className="flex items-center gap-3 pb-4 border-b border-outline-variant/30">
                     <div className="w-10 h-10 rounded-2xl bg-amber-500/10 text-amber-700 flex items-center justify-center text-xl">
-                      🔒
+                      <ModuleIcon name="lock" className="w-5 h-5" />
                     </div>
                     <div>
                       <h3 className="font-display font-bold text-lg text-on-surface">
                         Cambio de Contraseña
                       </h3>
-                      <p className="text-xs text-outline">
+                      <p className="text-xs text-on-surface-variant">
                         Actualiza tu clave de acceso con validación criptográfica segura
                       </p>
                     </div>
@@ -2503,10 +1767,10 @@ export default function AdminPanel() {
                         <button
                           type="button"
                           onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface text-sm"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface text-sm"
                           title={showCurrentPassword ? 'Ocultar' : 'Mostrar'}
                         >
-                          {showCurrentPassword ? '🙈' : '👁️'}
+                          <ModuleIcon name={showCurrentPassword ? 'eyeOff' : 'eye'} className="w-5 h-5" />
                         </button>
                       </div>
                     </div>
@@ -2527,10 +1791,10 @@ export default function AdminPanel() {
                         <button
                           type="button"
                           onClick={() => setShowNewPassword(!showNewPassword)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface text-sm"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface text-sm"
                           title={showNewPassword ? 'Ocultar' : 'Mostrar'}
                         >
-                          {showNewPassword ? '🙈' : '👁️'}
+                          <ModuleIcon name={showNewPassword ? 'eyeOff' : 'eye'} className="w-5 h-5" />
                         </button>
                       </div>
                     </div>
@@ -2551,21 +1815,21 @@ export default function AdminPanel() {
                         <button
                           type="button"
                           onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface text-sm"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface text-sm"
                           title={showConfirmPassword ? 'Ocultar' : 'Mostrar'}
                         >
-                          {showConfirmPassword ? '🙈' : '👁️'}
+                          <ModuleIcon name={showConfirmPassword ? 'eyeOff' : 'eye'} className="w-5 h-5" />
                         </button>
                       </div>
                     </div>
 
                     {/* Guía de Requisitos */}
                     <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200/60 space-y-1.5">
-                      <div className="text-[11px] font-bold text-amber-900 flex items-center gap-1.5">
-                        <span>🛡️</span>
+                      <div className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+                        <ModuleIcon name="lock" className="w-4 h-4" />
                         <span>Recomendaciones de Seguridad:</span>
                       </div>
-                      <ul className="text-[11px] text-amber-800/90 space-y-1 list-disc list-inside">
+                      <ul className="text-xs text-amber-800/90 space-y-1 list-disc list-inside">
                         <li>Longitud mínima de 8 caracteres.</li>
                         <li>Combina letras mayúsculas, minúsculas, números y símbolos.</li>
                         <li>Nunca compartas tus credenciales maestras con terceros.</li>
@@ -2575,9 +1839,9 @@ export default function AdminPanel() {
                     <button
                       type="submit"
                       disabled={changingPassword}
-                      className="w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs py-3 px-4 rounded-xl shadow-cloud-sm flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-60"
+                      className="w-full bg-amber-800 hover:bg-amber-900 text-white font-semibold text-xs py-3 px-4 rounded-xl shadow-cloud-sm flex items-center justify-center gap-2 transition-all active:scale-95 disabled:opacity-60"
                     >
-                      <span>{changingPassword ? '⏳' : '🔒'}</span>
+                      <span><ModuleIcon name={changingPassword ? 'hourglass' : 'lock'} className="w-5 h-5" /></span>
                       <span>{changingPassword ? 'Actualizando Contraseña...' : 'Actualizar Contraseña'}</span>
                     </button>
                   </form>
@@ -2585,16 +1849,16 @@ export default function AdminPanel() {
               </div>
 
               {/* Tarjeta de Seguridad y Sesión Activa */}
-              <div className="bg-white rounded-3xl p-6 shadow-cloud border border-outline-variant/40 flex flex-col md:flex-row items-center justify-between gap-4">
+              <div className="glass !rounded-[30px] p-6 shadow-cloud border border-outline-variant/40 flex flex-col md:flex-row items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <span className="text-2xl p-2 rounded-2xl bg-emerald-100 text-emerald-800">
-                    🛡️
+                    <ModuleIcon name="lock" className="w-5 h-5" />
                   </span>
                   <div>
                     <h4 className="font-display font-bold text-sm text-on-surface">
                       Sesión de Administrador Segura
                     </h4>
-                    <p className="text-xs text-outline">
+                    <p className="text-xs text-on-surface-variant">
                       Conexión encriptada mediante JWT de alta vigencia y protección de rutas con AdminGuard.
                     </p>
                   </div>
@@ -2620,13 +1884,13 @@ export default function AdminPanel() {
       {/* ============================================================== */}
       {paymentModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-outline-variant/40 animate-scaleUp">
+          <div className="bg-white rounded-[30px] max-h-[92vh] overflow-y-auto max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-outline-variant/40 animate-scaleUp">
             <div className="flex items-center justify-between pb-3 border-b border-outline-variant/30">
               <h3 className="font-display font-bold text-xl text-on-surface">
                 Guardar Comprobante de Pago
               </h3>
-              <button onClick={() => setPaymentModalOpen(false)} className="text-outline text-lg font-bold">
-                ✕
+              <button onClick={() => setPaymentModalOpen(false)} aria-label="Cerrar" className="text-on-surface-variant text-lg font-bold">
+                <ModuleIcon name="close" className="w-5 h-5" />
               </button>
             </div>
 
@@ -2791,21 +2055,21 @@ export default function AdminPanel() {
       {/* ============================================================== */}
       {carnetModalOpen && selectedUser && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-outline-variant/40 animate-scaleUp">
+          <div className="bg-white rounded-[30px] max-h-[92vh] overflow-y-auto max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-outline-variant/40 animate-scaleUp">
             <div className="flex items-center justify-between pb-3 border-b border-outline-variant/30">
               <div className="flex items-center gap-2.5">
-                <span className="text-2xl p-2 rounded-2xl bg-amber-100">🔒</span>
+                <span className="text-2xl p-2 rounded-2xl bg-amber-100"><ModuleIcon name="lock" className="w-5 h-5" /></span>
                 <div>
                   <h3 className="font-display font-bold text-lg text-on-surface">
                     Control de Carnet de Bebé Nacido
                   </h3>
-                  <p className="text-xs text-outline truncate max-w-[280px]">
+                  <p className="text-xs text-on-surface-variant truncate max-w-[280px]">
                     Cuenta: <strong>{selectedUser.firstName} {selectedUser.lastName}</strong>
                   </p>
                 </div>
               </div>
-              <button onClick={() => setCarnetModalOpen(false)} className="text-outline text-lg font-bold p-1">
-                ✕
+              <button onClick={() => setCarnetModalOpen(false)} aria-label="Cerrar" className="text-on-surface-variant text-lg font-bold p-1">
+                <ModuleIcon name="close" className="w-5 h-5" />
               </button>
             </div>
 
@@ -2813,19 +2077,19 @@ export default function AdminPanel() {
               {/* Diagnóstico clínico actual de la cuenta */}
               <div className="p-4 rounded-2xl bg-surface-container/60 border border-outline-variant/30 space-y-2">
                 <div className="flex justify-between items-center">
-                  <span className="text-outline font-semibold">Estado de gestación actual:</span>
+                  <span className="text-on-surface-variant font-semibold">Estado de gestación actual:</span>
                   <span className="font-bold text-primary">
                     Semana {selectedUser.babyStatus?.gestationalWeek ?? 'Desconocida'} de 40
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-outline font-semibold">Carnet de salud infantil:</span>
+                  <span className="text-on-surface-variant font-semibold">Carnet de salud infantil:</span>
                   <span className={`font-bold ${selectedUser.babyStatus?.isBorn ? 'text-amber-800' : 'text-on-surface'}`}>
-                    {selectedUser.babyStatus?.isBorn ? '⚠️ ACTIVADO (Marcado como nacido)' : 'En espera / Gestación'}
+                    {selectedUser.babyStatus?.isBorn ? 'ACTIVADO (Marcado como nacido)' : 'En espera / Gestación'}
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-outline font-semibold">Bloqueo administrativo:</span>
+                  <span className="text-on-surface-variant font-semibold">Bloqueo administrativo:</span>
                   <span className={`font-bold ${selectedUser.babyStatus?.carnetLockedByAdmin ? 'text-rose-700' : 'text-emerald-700'}`}>
                     {selectedUser.babyStatus?.carnetLockedByAdmin ? 'SÍ (Actualmente bloqueado)' : 'NO'}
                   </span>
@@ -2837,10 +2101,10 @@ export default function AdminPanel() {
                 <p className="font-semibold text-amber-900 mb-1">
                   ¿Por qué bloquear este carnet?
                 </p>
-                <p className="text-amber-900/90 text-[11px]">
+                <p className="text-amber-900/90 text-xs">
                   Muchas usuarias activan por curiosidad o error el botón <em>"¡Mi bebé ya nació!"</em> cuando aún están en el 1er, 2do o 3er trimestre de embarazo. Al bloquear el carnet:
                 </p>
-                <ul className="list-disc list-inside mt-1.5 space-y-0.5 text-[11px] text-amber-900/90">
+                <ul className="list-disc list-inside mt-1.5 space-y-0.5 text-xs text-amber-900/90">
                   <li>Se desactiva la condición de nacido (<code>isBorn: false</code>).</li>
                   <li>La cuenta vuelve de inmediato al <strong>seguimiento prenatal de gestación</strong> (pataditas, FCF y ecografías).</li>
                   <li>El carnet pediátrico OMS y vacunas PAI quedará en espera hasta que realmente ocurra el parto.</li>
@@ -2861,9 +2125,9 @@ export default function AdminPanel() {
                 <button
                   type="button"
                   onClick={() => handleToggleBabyCarnet(true)}
-                  className="bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs px-5 py-2.5 rounded-full shadow-cloud-sm flex items-center justify-center gap-1.5 transition-transform active:scale-95"
+                  className="bg-amber-800 hover:bg-amber-900 text-white font-semibold text-xs px-5 py-2.5 rounded-full shadow-cloud-sm flex items-center justify-center gap-1.5 transition-transform active:scale-95"
                 >
-                  <span>🔒</span>
+                  <ModuleIcon name="lock" className="w-4 h-4" />
                   <span>Bloquear Carnet (Volver a Gestación)</span>
                 </button>
               ) : (
@@ -2872,7 +2136,7 @@ export default function AdminPanel() {
                   onClick={() => handleToggleBabyCarnet(false)}
                   className="bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs px-5 py-2.5 rounded-full shadow-cloud-sm flex items-center justify-center gap-1.5 transition-transform active:scale-95"
                 >
-                  <span>🔓</span>
+                  <ModuleIcon name="unlock" className="w-4 h-4" />
                   <span>Desbloquear / Habilitar Carnet</span>
                 </button>
               )}
@@ -2886,13 +2150,13 @@ export default function AdminPanel() {
       {/* ============================================================== */}
       {emailModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-outline-variant/40 animate-scaleUp">
+          <div className="bg-white rounded-[30px] max-h-[92vh] overflow-y-auto max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-outline-variant/40 animate-scaleUp">
             <div className="flex items-center justify-between pb-3 border-b border-outline-variant/30">
               <h3 className="font-display font-bold text-xl text-on-surface">
                 Enviar Correo Electrónico
               </h3>
-              <button onClick={() => setEmailModalOpen(false)} className="text-outline text-lg font-bold">
-                ✕
+              <button onClick={() => setEmailModalOpen(false)} aria-label="Cerrar" className="text-on-surface-variant text-lg font-bold">
+                <ModuleIcon name="close" className="w-5 h-5" />
               </button>
             </div>
 
@@ -3012,8 +2276,8 @@ export default function AdminPanel() {
       {/* ============================================================== */}
       {blockModalOpen && selectedUser && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-outline-variant/40 animate-scaleUp">
-            <div className="text-3xl mb-3">{selectedUser.isBlocked ? '🔓' : '🚫'}</div>
+          <div className="bg-white rounded-[30px] max-h-[92vh] overflow-y-auto max-w-md w-full p-6 shadow-2xl border border-outline-variant/40 animate-scaleUp">
+            <div className="text-3xl mb-3"><ModuleIcon name={selectedUser.isBlocked ? 'unlock' : 'ban'} className="w-5 h-5" /></div>
             <h3 className="font-display font-bold text-xl text-on-surface">
               {selectedUser.isBlocked ? 'Desbloquear Cuenta' : 'Bloquear Cuenta de Usuario'}
             </h3>
@@ -3063,9 +2327,9 @@ export default function AdminPanel() {
       {/* ============================================================== */}
       {deleteModalOpen && selectedUser && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-error/20 animate-scaleUp">
+          <div className="bg-white rounded-[30px] max-h-[92vh] overflow-y-auto max-w-md w-full p-6 shadow-2xl border border-error/20 animate-scaleUp">
             <div className="w-12 h-12 rounded-full bg-error-container text-error flex items-center justify-center text-2xl mb-3">
-              🗑️
+              <ModuleIcon name="trash" className="w-5 h-5" />
             </div>
             <h3 className="font-display font-bold text-xl text-on-surface">
               ¿Eliminar cuenta de {selectedUser.firstName}?
@@ -3099,19 +2363,19 @@ export default function AdminPanel() {
       {/* ============================================================== */}
       {subModalOpen && selectedUser && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-outline-variant/40 animate-scaleUp">
+          <div className="bg-white rounded-[30px] max-h-[92vh] overflow-y-auto max-w-md w-full p-6 shadow-2xl border border-outline-variant/40 animate-scaleUp">
             <div className="flex items-center justify-between pb-3 border-b border-outline-variant/30">
               <h3 className="font-display font-bold text-lg text-on-surface">
                 Gestionar Plan de {selectedUser.firstName}
               </h3>
-              <button onClick={() => setSubModalOpen(false)} className="text-outline text-lg font-bold">
-                ✕
+              <button onClick={() => setSubModalOpen(false)} aria-label="Cerrar" className="text-on-surface-variant text-lg font-bold">
+                <ModuleIcon name="close" className="w-5 h-5" />
               </button>
             </div>
 
             <div className="py-4 space-y-3">
-              <div className="text-xs text-outline">
-                Plan actual: <strong className="text-primary uppercase">{selectedUser.plan || 'free'}</strong>
+              <div className="text-xs text-on-surface-variant">
+                Plan actual: <strong className="text-primary">{selectedUser.plan || 'free'}</strong>
               </div>
 
               <div className="grid grid-cols-1 gap-2 pt-2">
@@ -3121,7 +2385,7 @@ export default function AdminPanel() {
                 >
                   <div>
                     <div className="text-xs font-bold text-on-surface">Plan Libre Toda la App (30 días)</div>
-                    <div className="text-[11px] text-outline">Acceso a todos los módulos médicos y álbum</div>
+                    <div className="text-xs text-on-surface-variant">Acceso a todos los módulos médicos y álbum</div>
                   </div>
                   <span className="text-xs font-bold text-primary">$50.000 COP</span>
                 </button>
@@ -3132,7 +2396,7 @@ export default function AdminPanel() {
                 >
                   <div>
                     <div className="text-xs font-bold text-on-surface">Plan Salud y Test (30 días)</div>
-                    <div className="text-[11px] text-outline">Control médico, test emocional y recordatorios</div>
+                    <div className="text-xs text-on-surface-variant">Control médico, test emocional y recordatorios</div>
                   </div>
                   <span className="text-xs font-bold text-secondary">$30.000 COP</span>
                 </button>
@@ -3143,7 +2407,7 @@ export default function AdminPanel() {
                 >
                   <div>
                     <div className="text-xs font-bold text-on-surface">Plan Crianza y Bienestar (30 días)</div>
-                    <div className="text-[11px] text-outline">Cuentos, ejercicios con video y libro de recuerdos</div>
+                    <div className="text-xs text-on-surface-variant">Cuentos, ejercicios con video y libro de recuerdos</div>
                   </div>
                   <span className="text-xs font-bold text-primary">$20.000 COP</span>
                 </button>
@@ -3154,7 +2418,7 @@ export default function AdminPanel() {
                 >
                   <div>
                     <div className="text-xs font-bold text-on-surface">Plan Esencial Médico (30 días)</div>
-                    <div className="text-[11px] text-outline">Controles y recordatorios de vacunas/citas</div>
+                    <div className="text-xs text-on-surface-variant">Controles y recordatorios de vacunas/citas</div>
                   </div>
                   <span className="text-xs font-bold text-tertiary">$15.000 COP</span>
                 </button>
@@ -3164,8 +2428,8 @@ export default function AdminPanel() {
                   className="p-3 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-left transition-colors flex items-center justify-between"
                 >
                   <div>
-                    <div className="text-xs font-bold text-amber-900">⭐ Activar Acceso VIP Vitalicio (1 Año)</div>
-                    <div className="text-[11px] text-amber-800">Desbloqueo permanente sin vencimiento</div>
+                    <div className="text-xs font-bold text-amber-900">Activar Acceso VIP Vitalicio (1 Año)</div>
+                    <div className="text-xs text-amber-800">Desbloqueo permanente sin vencimiento</div>
                   </div>
                   <span className="text-xs font-bold text-amber-900">VIP</span>
                 </button>

@@ -1,5 +1,46 @@
 /* Temas de color pastel. Cada tema sobrescribe los tokens de @theme (index.css).
-   El tema activo se marca con <html data-theme="...">; rosa es el tema por defecto. */
+   El tema activo se marca con <html data-theme="...">; aurora es el tema por defecto. */
+
+/* Aurora (v2, tema predeterminado): menta a rosa con acento magenta.
+   Contraste medido (WCAG): blanco sobre primary #b82a8c 5,6:1; blanco sobre secondary #1a726b 5,7:1;
+   blanco sobre tertiary #6b4fb8 6,1:1; outline #6c6480 sobre surface-container 4,7:1; on-surface-variant #5e5670 sobre surface-container 5,7:1. */
+html[data-theme="aurora"] {
+  --color-surface: #fbf4f9;
+  --color-surface-dim: #ddd0da;
+  --color-surface-bright: #fdf8fb;
+  --color-surface-low: #f8eef6;
+  --color-surface-container: #f3e8f1;
+  --color-surface-high: #ede1eb;
+  --color-surface-highest: #e7dbe5;
+  --color-on-surface: #1f1a2e;
+  --color-on-surface-variant: #5e5670;
+  --color-outline: #6c6480;
+  --color-outline-variant: #e2d3e0;
+  --color-primary: #b82a8c;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #fbe6f4;
+  --color-on-primary-container: #8c1f6a;
+  --color-inverse-primary: #f39ad6;
+  --color-secondary: #1a726b;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #dcf5f1;
+  --color-on-secondary-container: #145a54;
+  --color-tertiary: #6b4fb8;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #e7dcfb;
+  --color-on-tertiary-container: #4a3590;
+  --color-peach-container: #ffe2cf;
+  --color-on-peach-container: #6a3a1c;
+  --color-lilac-container: #ece4fd;
+  --color-on-lilac-container: #4a3590;
+  /* Extras de Aurora (los demas temas usan los valores por defecto de index.css) */
+  --app-bg: linear-gradient(180deg, #dcf5f1 0%, #eef3f5 40%, #fbe6f4 100%);
+  --glass-bg: rgba(255, 255, 255, 0.64);
+  --glass-strong: rgba(255, 255, 255, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.8);
+  --grad-primary: linear-gradient(135deg, #cf3c9f, #b82a8c);
+  --grad-glow: linear-gradient(160deg, #f8b4df, #f072c8 55%, #c8379a);
+}
 
 html[data-theme="rosa"] {
   --color-surface: #fff8f8;

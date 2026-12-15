@@ -207,36 +207,24 @@ export default function FetusViewer({ week, onWeekChange, currentWeek, currentDa
   }, [si, anim]);
 
   return (
-    <section className="card mb-6 overflow-hidden" aria-label="Desarrollo interactivo del bebé">
-      <style>{`
-        @keyframes fv-kb { 0% { transform: scale(1) translate(0,0); } 50% { transform: scale(1.06) translate(-1.2%,-1%); } 100% { transform: scale(1) translate(0,0); } }
-        @keyframes fv-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
-        @keyframes fv-sweep { 0% { transform: translateX(-130%) skewX(-18deg); } 100% { transform: translateX(260%) skewX(-18deg); } }
-        @keyframes fv-rise { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: .65; } 100% { transform: translateY(-340px); opacity: 0; } }
-        @keyframes fv-beat { 0%,100% { transform: scale(1); opacity: .9; } 50% { transform: scale(1.5); opacity: .35; } }
-        @keyframes fv-in { 0% { opacity: 0; transform: translateY(6px); } 100% { opacity: 1; transform: translateY(0); } }
-        @keyframes fv-glow { 0%,100% { opacity: .35; } 50% { opacity: .6; } }
-        .fv-strip { scrollbar-width: none; }
-        .fv-strip::-webkit-scrollbar { display: none; }
-        @media (prefers-reduced-motion: reduce) { .fv-anim { animation: none !important; } }
-      `}</style>
-
+    <section className="glass p-5 sm:p-6 mb-6 overflow-hidden" aria-label="Desarrollo interactivo del bebé">
       <div className="flex items-center justify-between gap-3 mb-3">
         <div>
-          <p className="font-body text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Así se forma tu bebé</p>
+          <p className="font-body text-sm text-on-surface-variant">Así se forma tu bebé</p>
           <h2 className="font-display text-xl font-semibold">{dayLabel}</h2>
         </div>
         <button
           type="button"
           onClick={() => { if (!playing) setDays(DAYS_MIN); setPlaying((p) => !p); }}
-          className="pill-chip bg-primary-container text-on-primary-container hover:opacity-80 shrink-0"
+          className="btn-primary !w-auto !py-2.5 !px-4 !text-sm gap-2 whitespace-nowrap shrink-0"
           aria-pressed={playing}
         >
+          <PlayGlyph playing={playing} />
           {playing ? 'Pausar' : 'Ver crecer'}
         </button>
       </div>
 
-      <div className="relative rounded-[28px] overflow-hidden" style={{ background: 'radial-gradient(circle at 50% 40%, #1d5b82 0%, #123a55 60%, #0c2a40 100%)' }}>
+      <div className="relative rounded-[30px] overflow-hidden shadow-cloud-sm" style={{ background: 'radial-gradient(circle at 50% 40%, #1d5b82 0%, #123a55 60%, #0c2a40 100%)' }}>
         <div className="relative w-full" style={{ aspectRatio: '516 / 500', maxHeight: 420 }}>
           {/* Imagen con movimiento suave: zoom lento + flotacion */}
           <div className="absolute inset-0 fv-anim" style={anim ? { animation: 'fv-float 6s ease-in-out infinite' } : undefined}>
@@ -286,8 +274,8 @@ export default function FetusViewer({ week, onWeekChange, currentWeek, currentDa
           {wk >= 6 && (
             <div className="absolute right-3 top-3 flex items-center gap-2 px-2.5 py-1.5 rounded-full text-[11px] font-body font-semibold text-white" style={{ background: 'rgba(8,28,45,.55)', border: '1px solid rgba(255,255,255,.25)' }}>
               <span className="relative inline-flex w-2.5 h-2.5">
-                <span className="absolute inset-0 rounded-full bg-rose-400 fv-anim" style={anim ? { animation: 'fv-beat 1s ease-in-out infinite' } : undefined} />
-                <span className="relative w-2.5 h-2.5 rounded-full bg-rose-400" />
+                <span className="absolute inset-0 rounded-full bg-[#f072c8] fv-anim" style={anim ? { animation: 'fv-beat 1s ease-in-out infinite' } : undefined} />
+                <span className="relative w-2.5 h-2.5 rounded-full bg-[#f072c8]" />
               </span>
               Latiendo
             </div>
@@ -295,9 +283,9 @@ export default function FetusViewer({ week, onWeekChange, currentWeek, currentDa
 
           {/* Datos */}
           <div className="absolute left-3 bottom-3 right-3 flex flex-wrap items-center gap-2 text-[11px] font-body font-semibold">
-            {sizeLabel && <span className="px-2.5 py-1 rounded-full bg-white/90 text-on-surface">Del tamaño de {sizeLabel}</span>}
-            <span className="px-2.5 py-1 rounded-full bg-white/90 text-on-surface">{Math.round(sceneRef.lengthCm * 10) / 10} cm</span>
-            <span className="px-2.5 py-1 rounded-full bg-white/90 text-on-surface">{Math.round(sceneRef.weightG)} g</span>
+            {sizeLabel && <span className="min-h-8 inline-flex items-center px-3 rounded-full bg-white/90 text-on-surface">Del tamaño de {sizeLabel}</span>}
+            <span className="min-h-8 inline-flex items-center px-3 rounded-full bg-white/90 text-on-surface">{Math.round(sceneRef.lengthCm * 10) / 10} cm</span>
+            <span className="min-h-8 inline-flex items-center px-3 rounded-full bg-white/90 text-on-surface">{Math.round(sceneRef.weightG)} g</span>
           </div>
         </div>
       </div>
@@ -309,37 +297,38 @@ export default function FetusViewer({ week, onWeekChange, currentWeek, currentDa
       {/* Control por semana y por dia */}
       <div className="mt-4 flex items-center gap-3">
         <button type="button" onClick={() => { setPlaying(false); setDays(Math.max(DAYS_MIN, g - 7)); }} disabled={g <= DAYS_MIN}
-          className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-lg disabled:opacity-40" aria-label="Semana anterior">‹</button>
+          className="round-btn round-btn-sm disabled:opacity-40" aria-label="Semana anterior"><Chevron dir="left" /></button>
         <input
           type="range" min={DAYS_MIN} max={DAYS_MAX} step="1" value={g}
           onChange={(e) => { setPlaying(false); setDays(Number(e.target.value)); }}
-          className="flex-1 accent-[var(--color-primary,#c0566b)]"
+          className="flex-1 min-w-0 accent-[var(--color-primary,#b82a8c)]"
           aria-label="Día de gestación" aria-valuetext={dayLabel}
         />
         <button type="button" onClick={() => { setPlaying(false); setDays(Math.min(DAYS_MAX, g + 7)); }} disabled={g >= DAYS_MAX}
-          className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-lg disabled:opacity-40" aria-label="Semana siguiente">›</button>
+          className="round-btn round-btn-sm disabled:opacity-40" aria-label="Semana siguiente"><Chevron dir="right" /></button>
       </div>
       <div className="mt-2 flex items-center justify-center gap-4 text-xs font-semibold">
-        <button type="button" onClick={() => { setPlaying(false); setDays(g - 1); }} disabled={g <= DAYS_MIN} className="text-on-surface-variant hover:text-primary disabled:opacity-40">− 1 día</button>
+        <button type="button" onClick={() => { setPlaying(false); setDays(g - 1); }} disabled={g <= DAYS_MIN} className="min-h-10 px-1 text-on-surface-variant hover:text-primary disabled:opacity-40">− 1 día</button>
         {(currentDays || currentWeek) ? (
-          <button type="button" onClick={() => { setPlaying(false); setDays(currentDays ? Math.round(currentDays) : currentWeek * 7); }} className="text-primary underline-offset-2 hover:underline">
+          <button type="button" onClick={() => { setPlaying(false); setDays(currentDays ? Math.round(currentDays) : currentWeek * 7); }} className="min-h-10 px-1 text-primary underline-offset-2 hover:underline">
             Volver a hoy
           </button>
         ) : null}
-        <button type="button" onClick={() => { setPlaying(false); setDays(g + 1); }} disabled={g >= DAYS_MAX} className="text-on-surface-variant hover:text-primary disabled:opacity-40">+ 1 día</button>
+        <button type="button" onClick={() => { setPlaying(false); setDays(g + 1); }} disabled={g >= DAYS_MAX} className="min-h-10 px-1 text-on-surface-variant hover:text-primary disabled:opacity-40">+ 1 día</button>
       </div>
 
       {/* Tira de etapas */}
-      <div ref={strip} className="fv-strip mt-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Etapas del desarrollo">
+      <div ref={strip} className="fv-strip mt-4 flex gap-2 overflow-x-auto py-1.5 px-0.5" role="group" aria-label="Etapas del desarrollo">
         {STAGES.map((st, k) => (
           <button
             key={st[0]} type="button"
             onClick={() => { setPlaying(false); setDays(st[1] * 7); }}
-            aria-label={`Semana ${st[1]}: ${st[2]}`} aria-pressed={k === si}
-            className={`relative shrink-0 w-[64px] rounded-xl overflow-hidden transition-all ${k === si ? 'ring-2 ring-primary scale-105' : 'opacity-70 hover:opacity-100'}`}
+            aria-pressed={k === si}
+            className={`relative shrink-0 w-16 h-16 rounded-[18px] overflow-hidden transition-all ${k === si ? 'ring-[3px] ring-primary scale-105' : 'opacity-70 hover:opacity-100'}`}
           >
-            <img src={src(k)} alt="" loading="lazy" className="w-full h-[62px] object-cover block" draggable="false" />
-            <span className="absolute left-0 right-0 bottom-0 text-[10px] font-semibold text-white text-center py-0.5" style={{ background: 'rgba(8,28,45,.65)' }}>S{st[1]}</span>
+            <img src={src(k)} alt="" loading="lazy" className="w-full h-full object-cover block" draggable="false" />
+            <span aria-hidden="true" className="absolute left-0 right-0 bottom-0 text-[10px] font-semibold text-white text-center py-0.5" style={{ background: 'rgba(8,28,45,.65)' }}>S{st[1]}</span>
+            <span className="sr-only">Semana {st[1]}: {st[2]}</span>
           </button>
         ))}
       </div>
@@ -352,18 +341,66 @@ export default function FetusViewer({ week, onWeekChange, currentWeek, currentDa
             key={p.id} type="button"
             onClick={() => setPart((cur) => (cur === p.id ? null : p.id))}
             aria-pressed={part === p.id}
-            className={`pill-chip ${part === p.id ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface-variant'} ${wk < p.from ? 'opacity-50' : ''}`}
+            className={`inline-flex items-center min-h-10 px-4 rounded-full text-sm font-semibold transition-colors ${part === p.id ? 'grad-primary shadow-cloud-sm' : 'bg-white/80 text-on-surface border border-outline-variant'} ${wk < p.from ? 'opacity-60' : ''}`}
           >
             {p.label}
           </button>
         ))}
       </div>
       {selected && (
-        <div className="mt-3 rounded-2xl bg-surface-container p-3 font-body text-sm text-on-surface" aria-live="polite">
+        <div className="mt-3 rounded-[22px] bg-white/75 border border-white p-4 font-body text-sm text-on-surface" aria-live="polite">
           <p className="font-semibold mb-0.5">{selected.label}</p>
           {formed ? text : `Aún no se forma en la semana ${wk}. Empieza alrededor de la semana ${selected.from}.`}
         </div>
       )}
     </section>
+  );
+}
+
+function Chevron({ dir }) {
+  return (
+    <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={dir === 'left' ? 'm15 6-6 6 6 6' : 'm9 6 6 6-6 6'} />
+    </svg>
+  );
+}
+
+function PlayGlyph({ playing }) {
+  return (
+    <svg viewBox="0 0 24 24" className="w-4 h-4" fill="currentColor" aria-hidden="true">
+      {playing ? <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /> : <path d="M8 5.5v13l10.5-6.5L8 5.5Z" />}
+    </svg>
+  );
+}
+
+// Ventana redonda con el bebé de la semana y las mismas animaciones del visor (para el inicio y las tarjetas).
+// En tamaño pequeño se evita el primer plano del cerebro (f23) y se usa el cuerpo completo de la etapa anterior.
+export function FetusOrb({ week, className = '', bubbles = 6, beat = true }) {
+  let { i } = stageAt(clamp(Number(week) || 1, 1, 40));
+  if (STAGES[i][0] === 'f23') i -= 1;
+  const reduceMotion = typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const anim = !reduceMotion;
+  return (
+    <span className={`fv-orb ${className}`} aria-hidden="true">
+      <span className="absolute inset-0 fv-anim" style={anim ? { animation: 'fv-float 6s ease-in-out infinite' } : undefined}>
+        <span className="absolute inset-0 fv-anim" style={anim ? { animation: 'fv-kb 16s ease-in-out infinite' } : undefined}>
+          <img src={src(i)} alt="" draggable="false" className="absolute inset-0 w-full h-full object-cover" />
+        </span>
+      </span>
+      {anim && (
+        <span className="absolute top-0 bottom-0 w-1/4 fv-anim" style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,.18), transparent)', animation: 'fv-sweep 7.5s ease-in-out infinite' }} />
+      )}
+      {anim && Array.from({ length: bubbles }, (_, k) => (
+        <span key={k} className="absolute rounded-full fv-anim" style={{
+          left: `${8 + ((k * 37) % 84)}%`, bottom: -10, width: 4 + (k % 3) * 3, height: 4 + (k % 3) * 3,
+          background: 'radial-gradient(circle at 35% 30%, rgba(255,255,255,.9), rgba(255,255,255,.12))',
+          border: '1px solid rgba(255,255,255,.4)', animation: `fv-rise ${7 + (k % 4) * 1.5}s linear ${-k * 1.3}s infinite`,
+        }} />
+      ))}
+      <span className="absolute inset-0" style={{ boxShadow: 'inset 0 0 40px 10px rgba(8,28,45,.5)', borderRadius: 'inherit' }} />
+      {beat && week >= 6 && (
+        <span className="absolute right-[16%] top-[14%] w-3 h-3 rounded-full bg-[#f072c8] fv-anim" style={{ boxShadow: '0 0 0 3px rgba(255,255,255,.85)', ...(anim ? { animation: 'fv-beat 1s ease-in-out infinite' } : {}) }} />
+      )}
+    </span>
   );
 }

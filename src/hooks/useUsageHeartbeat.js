@@ -33,6 +33,8 @@ const MODULE_BY_PREFIX = [
   ['/guia-desarrollo', 'guia_desarrollo'],
   ['/cuidados-mama', 'cuidados'],
   ['/cuidados-bebe', 'cuidados'],
+  ['/alimentos', 'alimentos'],
+  ['/soporte', 'soporte'],
   ['/perfil', 'perfil'],
 ];
 

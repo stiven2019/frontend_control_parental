@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, useRef, useCallback } from 'react';
-import { todayStr } from '../utils/dates';
+import { localDay, todayStr } from '../utils/dates';
+import { doseTimesOn, isRepeating, occursOn } from '../utils/recurrence';
 import { api } from '../api/client';
 import { useAuth } from './AuthContext';
 import {
@@ -31,6 +32,9 @@ const DEFAULT_PREFS = {
   volume: 0.8,
   advanceNoticeMinutes: 15, // 0 = solo al momento, 5, 15, 30
 };
+
+// Identifica una alarma concreta: un medicamento puede tener varias tomas el mismo día
+const eventKey = (prefix, e) => `${prefix}_${e.type}_${e.id}_${e.date}_${e.time || 'allday'}`;
 
 const AlarmContext = createContext(null);
 
@@ -67,6 +71,7 @@ export function AlarmProvider({ children }) {
   // Referencias para timers, Web Worker y título
   const acknowledgedRef = useRef(new Map());
   const workerRef = useRef(null);
+  const memoriesRef = useRef({ key: null, data: null });
   const titleFlashTimerRef = useRef(null);
   const originalTitleRef = useRef(typeof document !== 'undefined' ? document.title : 'Mi Bebé');
 
@@ -248,11 +253,11 @@ export function AlarmProvider({ children }) {
       workerRef.current.postMessage({ action: 'stop_alarm_pulse' });
     }
     if (activeAlarm) {
-      const ackKey = `ack_${activeAlarm.type}_${activeAlarm.id}_${activeAlarm.date}_${activeAlarm.time || 'allday'}`;
-      saveAcknowledged(ackKey, Date.now());
+      // Silenciar el aviso anticipado no apaga la alarma de la hora exacta
+      if (!activeAlarm.isUpcoming) saveAcknowledged(eventKey('ack', activeAlarm));
       // "Quitar alarma": el recordatorio se cierra y queda en el calendario como evento pasado
       if (activeAlarm.type === 'recordatorio' && activeAlarm.isDueNow && !String(activeAlarm.id).startsWith('test_')) {
-        api.dismissReminder(activeAlarm.id).catch(() => {});
+        api.dismissReminder(activeAlarm.id, activeAlarm.date).catch(() => {});
       }
       setActiveAlarm(null);
     }
@@ -266,9 +271,8 @@ export function AlarmProvider({ children }) {
       workerRef.current.postMessage({ action: 'stop_alarm_pulse' });
     }
     if (activeAlarm) {
-      const snoozeKey = `snooze_${activeAlarm.type}_${activeAlarm.id}`;
       const wakeTime = Date.now() + minutes * 60 * 1000;
-      saveAcknowledged(snoozeKey, wakeTime);
+      saveAcknowledged(eventKey('snooze', activeAlarm), wakeTime);
       setActiveAlarm(null);
     }
   }, [activeAlarm, stopTitleFlashing]);
@@ -285,7 +289,7 @@ export function AlarmProvider({ children }) {
 
     try {
       if (target.type === 'recordatorio') {
-        await api.completeReminder(target.id);
+        await api.completeReminder(target.id, target.date);
       } else if (target.type === 'medicamento') {
         await api.markMedicationTaken(target.id);
       }
@@ -293,8 +297,7 @@ export function AlarmProvider({ children }) {
       console.error('Error completing alarm item', err);
     }
 
-    const ackKey = `ack_${target.type}_${target.id}_${target.date}_${target.time || 'allday'}`;
-    saveAcknowledged(ackKey, Date.now());
+    saveAcknowledged(eventKey('ack', target));
     setActiveAlarm(null);
   }, [activeAlarm, stopTitleFlashing]);
 
@@ -363,6 +366,18 @@ export function AlarmProvider({ children }) {
   }, [requestNotificationPermission]);
 
 
+  // Los recuerdos del álbum cambian una vez al día: no se piden en cada revisión
+  const loadMemories = useCallback(async (userId, today) => {
+    const key = `${userId}_${today}`;
+    if (memoriesRef.current.key !== key) {
+      memoriesRef.current = { key, data: null };
+      try {
+        memoriesRef.current.data = await api.getMemoriesToday();
+      } catch { /* sin acceso al álbum o sin conexión: no se muestra el aviso */ }
+    }
+    return memoriesRef.current.data;
+  }, []);
+
   // Chequeo de alarmas y sincronización de eventos próximos
   const checkAlarms = useCallback(async () => {
     if (!user) return;
@@ -388,13 +403,11 @@ export function AlarmProvider({ children }) {
       const controls = controlsRes.status === 'fulfilled' ? controlsRes.value.items || [] : [];
 
       const now = new Date();
-      const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-      const currentHours = now.getHours();
-      const currentMinutes = now.getMinutes();
-      const currentTotalMins = currentHours * 60 + currentMinutes;
+      const today = todayStr(now);
+      const yesterday = todayStr(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
 
       const upcoming = [];
-      let alarmToTrigger = null;
+      const events = [];
 
       const albumNews = albumRes.status === 'fulfilled' ? albumRes.value : null;
       if (albumNews && albumNews.count > 0) {
@@ -404,191 +417,99 @@ export function AlarmProvider({ children }) {
           icon: '+',
           title: 'Nuevos recuerdos en el álbum',
           subtitle: `${albumNews.count} ${albumNews.count === 1 ? 'foto nueva' : 'fotos nuevas'} desde tu última visita`,
-          date: todayStr,
+          date: today,
           time: null,
           categoryLabel: 'Álbum',
-          isToday: true,
         });
       }
 
-      // Evaluar Recordatorios
-      reminders.forEach((r) => {
-        if (r.completed || r.closedAt) return;
+      const memories = await loadMemories(user.id, today);
+      if (memories?.items?.length) {
+        upcoming.push({
+          id: 'album_memory',
+          type: 'album',
+          icon: '📷',
+          title: memories.title,
+          subtitle: memories.items[0].text,
+          date: today,
+          time: null,
+          categoryLabel: 'Álbum',
+        });
+      }
 
-        const isToday = r.date === todayStr;
-        let eventTotalMins = null;
-        if (r.time) {
-          const [h, m] = r.time.split(':').map(Number);
-          eventTotalMins = h * 60 + m;
-        }
+      // Se revisa también el día anterior: una alarma de las 23:58 puede sonar pasada la medianoche
+      [today, yesterday].forEach((day) => {
+        reminders.forEach((r) => {
+          if (r.completed || r.closedAt || !occursOn(r, day)) return;
+          if (isRepeating(r) && r.lastDoneDate && r.lastDoneDate >= day) return;
+          events.push({
+            id: r.id,
+            type: 'recordatorio',
+            icon: '⏰',
+            title: r.title,
+            subtitle: r.notes || 'Recordatorio pendiente',
+            date: day,
+            time: r.time ? r.time.slice(0, 5) : null,
+            categoryLabel: 'Recordatorio',
+            graceMinutes: 15,
+            silent: r.notify === false || !r.time,
+          });
+        });
 
-        const ackKey = `ack_recordatorio_${r.id}_${r.date}_${r.time || 'allday'}`;
-        const snoozeKey = `snooze_recordatorio_${r.id}`;
-        const snoozedUntil = acknowledgedRef.current.get(snoozeKey);
-        const isAcknowledged = acknowledgedRef.current.has(ackKey);
+        medications.forEach((m) => {
+          doseTimesOn(m, day).forEach((time) => events.push({
+            id: m.id,
+            type: 'medicamento',
+            icon: '💊',
+            title: `Tomar ${m.name}`,
+            subtitle: [m.dose, m.frequency].filter(Boolean).join(' · '),
+            date: day,
+            time,
+            categoryLabel: 'Medicamento / Vitamina',
+            graceMinutes: 20,
+          }));
+        });
 
-        const eventItem = {
-          id: r.id,
-          type: 'recordatorio',
-          icon: '⏰',
-          title: r.title,
-          subtitle: r.notes || 'Recordatorio pendiente',
-          date: r.date,
-          time: r.time,
-          categoryLabel: 'Recordatorio',
-          isToday,
-          rawItem: r,
-        };
-
-        if (isToday) {
-          upcoming.push(eventItem);
-        }
-
-        if (snoozedUntil && Date.now() >= snoozedUntil && !activeAlarm) {
-          acknowledgedRef.current.delete(snoozeKey);
-          alarmToTrigger = { ...eventItem, isDueNow: true, subtitle: `(Pospuesto) ${eventItem.subtitle}` };
-          return;
-        }
-
-        if (isToday && !isAcknowledged && (!snoozedUntil || Date.now() >= snoozedUntil)) {
-          if (eventTotalMins !== null) {
-            const diffMins = eventTotalMins - currentTotalMins;
-
-            // Alarma al cumplirse (entre 0 y 15 minutos pasados)
-            if (diffMins <= 0 && diffMins >= -15 && !activeAlarm && !alarmToTrigger) {
-              alarmToTrigger = { ...eventItem, isDueNow: true };
-            }
-            // Aviso anticipado si configurado
-            else if (
-              prefs.advanceNoticeMinutes > 0 &&
-              diffMins > 0 &&
-              diffMins <= prefs.advanceNoticeMinutes
-            ) {
-              const advanceAckKey = `ack_advance_recordatorio_${r.id}_${r.date}_${r.time}`;
-              if (!acknowledgedRef.current.has(advanceAckKey) && !activeAlarm && !alarmToTrigger) {
-                saveAcknowledged(advanceAckKey);
-                alarmToTrigger = {
-                  ...eventItem,
-                  isUpcoming: true,
-                  minutesLeft: diffMins,
-                  subtitle: `Próximo en ${diffMins} min · ${r.notes || ''}`,
-                };
-              }
-            }
-          }
-        }
+        controls.forEach((c) => {
+          if (c.date !== day && c.nextAppointment !== day) return;
+          events.push({
+            id: c.id,
+            type: 'control',
+            icon: '🩺',
+            title: 'Control Médico Prenatal',
+            subtitle: `${c.doctorName ? `Con ${c.doctorName}` : ''} ${c.place ? `en ${c.place}` : ''}`.trim(),
+            date: day,
+            time: c.time ? c.time.slice(0, 5) : '09:00',
+            categoryLabel: 'Control médico',
+            graceMinutes: 30,
+          });
+        });
       });
 
-      // Evaluar Medicamentos
-      medications.forEach((m) => {
-        if (!m.time) return;
+      let alarmToTrigger = null;
+      events.forEach((event) => {
+        if (event.date === today) upcoming.push(event);
+        if (event.silent || activeAlarm || alarmToTrigger) return;
 
-        const start = m.startDate ? new Date(`${m.startDate}T00:00:00`) : null;
-        const end = m.endDate ? new Date(`${m.endDate}T23:59:59`) : null;
-        if (start && now < start) return;
-        if (end && now > end) return;
+        if (acknowledgedRef.current.has(eventKey('ack', event))) return;
 
-        const [h, min] = m.time.split(':').map(Number);
-        const eventTotalMins = h * 60 + min;
-
-        const ackKey = `ack_medicamento_${m.id}_${todayStr}_${m.time}`;
-        const snoozeKey = `snooze_medicamento_${m.id}`;
-        const snoozedUntil = acknowledgedRef.current.get(snoozeKey);
-        const isAcknowledged = acknowledgedRef.current.has(ackKey);
-
-        const medItem = {
-          id: m.id,
-          type: 'medicamento',
-          icon: '💊',
-          title: `Tomar ${m.name}`,
-          subtitle: `${m.dose || ''} ${m.frequency ? `· ${m.frequency}` : ''}`.trim(),
-          date: todayStr,
-          time: m.time,
-          categoryLabel: 'Medicamento / Vitamina',
-          isToday: true,
-          rawItem: m,
-        };
-
-        upcoming.push(medItem);
-
-        if (snoozedUntil && Date.now() >= snoozedUntil && !activeAlarm) {
-          acknowledgedRef.current.delete(snoozeKey);
-          alarmToTrigger = { ...medItem, isDueNow: true, subtitle: `(Pospuesto) ${medItem.subtitle}` };
+        const [h, m] = event.time.split(':').map(Number);
+        const day = localDay(event.date);
+        const due = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m);
+        const minutesLeft = Math.ceil((due - now) / 60000);
+        const snoozedUntil = acknowledgedRef.current.get(eventKey('snooze', event));
+        if (snoozedUntil) {
+          if (Date.now() >= snoozedUntil) {
+            acknowledgedRef.current.delete(eventKey('snooze', event));
+            alarmToTrigger = { ...event, subtitle: `(Pospuesto) ${event.subtitle}`, ...(minutesLeft > 0 ? { isUpcoming: true, minutesLeft } : { isDueNow: true }) };
+          }
           return;
         }
-
-        if (!isAcknowledged && (!snoozedUntil || Date.now() >= snoozedUntil)) {
-          const diffMins = eventTotalMins - currentTotalMins;
-
-          if (diffMins <= 0 && diffMins >= -20 && !activeAlarm && !alarmToTrigger) {
-            alarmToTrigger = { ...medItem, isDueNow: true };
-          } else if (
-            prefs.advanceNoticeMinutes > 0 &&
-            diffMins > 0 &&
-            diffMins <= prefs.advanceNoticeMinutes
-          ) {
-            const advanceAckKey = `ack_advance_medicamento_${m.id}_${todayStr}_${m.time}`;
-            if (!acknowledgedRef.current.has(advanceAckKey) && !activeAlarm && !alarmToTrigger) {
-              saveAcknowledged(advanceAckKey);
-              alarmToTrigger = {
-                ...medItem,
-                isUpcoming: true,
-                minutesLeft: diffMins,
-                subtitle: `En ${diffMins} min · ${medItem.subtitle}`,
-              };
-            }
-          }
-        }
-      });
-
-      // Evaluar Controles Médicos próximos
-      controls.forEach((c) => {
-        const appointmentDate = c.nextAppointment || c.date;
-        if (!appointmentDate) return;
-
-        const isToday = appointmentDate === todayStr;
-        const controlItem = {
-          id: c.id,
-          type: 'control',
-          icon: '🩺',
-          title: 'Control Médico Prenatal',
-          subtitle: `${c.doctorName ? `Con ${c.doctorName}` : ''} ${c.place ? `en ${c.place}` : ''}`.trim(),
-          date: appointmentDate,
-          time: c.time || '09:00',
-          categoryLabel: 'Control médico',
-          isToday,
-          rawItem: c,
-        };
-
-        if (isToday) {
-          upcoming.push(controlItem);
-          const [h, min] = (c.time || '09:00').split(':').map(Number);
-          const eventTotalMins = h * 60 + min;
-          const diffMins = eventTotalMins - currentTotalMins;
-
-          const ackKey = `ack_control_${c.id}_${appointmentDate}_${c.time || 'allday'}`;
-          const isAcknowledged = acknowledgedRef.current.has(ackKey);
-
-          if (!isAcknowledged) {
-            if (diffMins <= 0 && diffMins >= -30 && !activeAlarm && !alarmToTrigger) {
-              alarmToTrigger = { ...controlItem, isDueNow: true };
-            } else if (
-              prefs.advanceNoticeMinutes > 0 &&
-              diffMins > 0 &&
-              diffMins <= prefs.advanceNoticeMinutes
-            ) {
-              const advanceAckKey = `ack_advance_control_${c.id}_${appointmentDate}`;
-              if (!acknowledgedRef.current.has(advanceAckKey) && !activeAlarm && !alarmToTrigger) {
-                saveAcknowledged(advanceAckKey);
-                alarmToTrigger = {
-                  ...controlItem,
-                  isUpcoming: true,
-                  minutesLeft: diffMins,
-                  subtitle: `En ${diffMins} min · ${controlItem.subtitle}`,
-                };
-              }
-            }
-          }
+        if (minutesLeft <= 0) {
+          if (minutesLeft >= -event.graceMinutes) alarmToTrigger = { ...event, isDueNow: true };
+        } else if (minutesLeft <= prefs.advanceNoticeMinutes && !acknowledgedRef.current.has(eventKey('advance', event))) {
+          saveAcknowledged(eventKey('advance', event));
+          alarmToTrigger = { ...event, isUpcoming: true, minutesLeft, subtitle: `En ${minutesLeft} min · ${event.subtitle}` };
         }
       });
 
@@ -601,7 +522,7 @@ export function AlarmProvider({ children }) {
     } catch (err) {
       console.error('Error running alarm check', err);
     }
-  }, [user, activeAlarm, prefs.advanceNoticeMinutes, triggerAlarm]);
+  }, [user, activeAlarm, prefs.advanceNoticeMinutes, triggerAlarm, loadMemories]);
 
   // Inicializar Web Worker para garantizar chequeos y sonido constante en segundo plano
   useEffect(() => {

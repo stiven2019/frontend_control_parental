@@ -219,6 +219,9 @@ export const api = {
   getStory: (slug) => request(`/cuentos/${encodeURIComponent(slug)}`),
   listExercises: (audience) => request(`/ejercicios${audience ? `?audience=${encodeURIComponent(audience)}` : ''}`),
 
+  // Guía de alimentos
+  listFoods: () => request('/alimentos'),
+
   // Embarazo
   setupPregnancy: (payload) => request('/embarazo/setup', { method: 'POST', body: payload }),
   getDashboard: () => request('/embarazo/dashboard'),
@@ -246,8 +249,8 @@ export const api = {
   createReminder: (payload) => request('/recordatorios', { method: 'POST', body: payload }),
   updateReminder: (id, payload) => request(`/recordatorios/${id}`, { method: 'PUT', body: payload }),
   deleteReminder: (id) => request(`/recordatorios/${id}`, { method: 'DELETE' }),
-  completeReminder: (id) => request(`/recordatorios/${id}/completar`, { method: 'POST' }),
-  dismissReminder: (id) => request(`/recordatorios/${id}/descartar`, { method: 'POST' }),
+  completeReminder: (id, date) => request(`/recordatorios/${id}/completar`, { method: 'POST', body: { date } }),
+  dismissReminder: (id, date) => request(`/recordatorios/${id}/descartar`, { method: 'POST', body: { date } }),
 
   // Documentos
   listDocuments: () => request('/documentos'),
@@ -257,6 +260,7 @@ export const api = {
   // Fotos / álbum
   listPhotos: () => request('/fotos'),
   getAlbumNews: (since) => request(`/fotos/novedades?since=${encodeURIComponent(since)}`),
+  getMemoriesToday: () => request('/fotos/recuerdos-hoy'),
   createPhoto: (payload) => request('/fotos', { method: 'POST', body: payload }),
   updatePhoto: (id, payload) => request(`/fotos/${id}`, { method: 'PUT', body: payload }),
   deletePhoto: (id) => request(`/fotos/${id}`, { method: 'DELETE' }),
@@ -329,6 +333,12 @@ export const api = {
   createAdminExercise: (payload) => request('/admin/ejercicios', { method: 'POST', body: payload }),
   updateAdminExercise: (id, payload) => request(`/admin/ejercicios/${id}`, { method: 'PUT', body: payload }),
   deleteAdminExercise: (id) => request(`/admin/ejercicios/${id}`, { method: 'DELETE' }),
+  listAdminFoods: () => request('/admin/alimentos'),
+  createAdminFood: (payload) => request('/admin/alimentos', { method: 'POST', body: payload }),
+  updateAdminFood: (id, payload) => request(`/admin/alimentos/${id}`, { method: 'PUT', body: payload }),
+  deleteAdminFood: (id) => request(`/admin/alimentos/${id}`, { method: 'DELETE' }),
+  getMemorySettings: () => request('/admin/recuerdos-config'),
+  updateMemorySettings: (payload) => request('/admin/recuerdos-config', { method: 'PUT', body: payload }),
 };
 
 async function authorizedFetch(path, options = {}) {

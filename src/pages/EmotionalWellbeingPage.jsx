@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { todayStr } from '../utils/dates';
 import { Link } from 'react-router-dom';
 import AppLayout from '../components/AppLayout';
+import { ClayIcon } from '../components/ui';
+import ModuleIcon from '../components/ModuleIcons';
 import BreathingExerciseModal from '../components/BreathingExerciseModal';
 import {
   EMOTIONAL_QUESTIONS,
@@ -127,8 +129,7 @@ export default function EmotionalWellbeingPage() {
               </span>
             )}
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-on-surface flex items-center gap-2">
-            <span>🌸</span>
+          <h1 className="page-title flex items-center gap-2">
             <span>Bienestar Emocional de Mamá</span>
           </h1>
           <p className="font-body text-xs sm:text-sm text-on-surface-variant mt-1 max-w-xl leading-relaxed">
@@ -141,56 +142,63 @@ export default function EmotionalWellbeingPage() {
           onClick={() => setShowBreathingModal(true)}
           className="btn-secondary !w-auto !py-2.5 !px-5 text-xs font-semibold flex items-center gap-2 shrink-0 self-start md:self-auto shadow-cloud-sm hover:scale-[1.02] transition-transform"
         >
-          <span>🌬️</span>
           <span>Pausa de Respiración (2 min)</span>
         </button>
       </header>
 
       {/* Navegación por Pestañas */}
-      <div className="flex gap-2 overflow-x-auto pb-2 mb-6 -mx-4 px-4 sm:mx-0 sm:px-0 no-scrollbar">
+      <div className="fv-strip flex gap-2 overflow-x-auto py-1 mb-6 -mx-4 px-4 sm:mx-0 sm:px-0" role="group" aria-label="Secciones de bienestar emocional">
         <button
+          type="button"
           onClick={() => setActiveTab('test')}
-          className={`pill-chip px-4 py-2 text-xs font-semibold whitespace-nowrap transition-all ${
+          aria-pressed={activeTab === 'test'}
+          className={`inline-flex items-center min-h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${
             activeTab === 'test'
-              ? 'bg-primary text-on-primary shadow-sm'
-              : 'bg-surface-container text-on-surface-variant hover:bg-surface-high'
+              ? 'grad-primary shadow-cloud-sm'
+              : 'bg-white/80 border border-white text-on-surface hover:bg-white'
           }`}
         >
-          📝 Test Emocional {totalAnswered > 0 && !testResult ? `(${totalAnswered}/10)` : ''}
+          Test Emocional {totalAnswered > 0 && !testResult ? `(${totalAnswered}/10)` : ''}
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab('tips')}
-          className={`pill-chip px-4 py-2 text-xs font-semibold whitespace-nowrap transition-all ${
+          aria-pressed={activeTab === 'tips'}
+          className={`inline-flex items-center min-h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${
             activeTab === 'tips'
-              ? 'bg-primary text-on-primary shadow-sm'
-              : 'bg-surface-container text-on-surface-variant hover:bg-surface-high'
+              ? 'grad-primary shadow-cloud-sm'
+              : 'bg-white/80 border border-white text-on-surface hover:bg-white'
           }`}
         >
-          💡 Tips Asertivos y Consejos
+          Tips Asertivos y Consejos
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab('helpline')}
-          className={`pill-chip px-4 py-2 text-xs font-semibold whitespace-nowrap transition-all ${
+          aria-pressed={activeTab === 'helpline'}
+          className={`inline-flex items-center min-h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${
             activeTab === 'helpline'
-              ? 'bg-primary text-on-primary shadow-sm'
-              : 'bg-surface-container text-on-surface-variant hover:bg-surface-high'
+              ? 'grad-primary shadow-cloud-sm'
+              : 'bg-white/80 border border-white text-on-surface hover:bg-white'
           }`}
         >
-          🇨🇴 Líneas de Apoyo Gratuitas
+          Líneas de Apoyo Gratuitas
         </button>
 
         {history.length > 0 && (
           <button
+            type="button"
             onClick={() => setActiveTab('historial')}
-            className={`pill-chip px-4 py-2 text-xs font-semibold whitespace-nowrap transition-all ${
+            aria-pressed={activeTab === 'historial'}
+            className={`inline-flex items-center min-h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${
               activeTab === 'historial'
-                ? 'bg-primary text-on-primary shadow-sm'
-                : 'bg-surface-container text-on-surface-variant hover:bg-surface-high'
+                ? 'grad-primary shadow-cloud-sm'
+                : 'bg-white/80 border border-white text-on-surface hover:bg-white'
             }`}
           >
-            📈 Mi Historial ({history.length})
+            Mi Historial ({history.length})
           </button>
         )}
       </div>
@@ -224,7 +232,7 @@ export default function EmotionalWellbeingPage() {
                 return (
                   <div key={q.id} className="space-y-5 animate-fadeIn">
                     <div>
-                      <span className="pill-chip bg-primary-container/60 text-on-primary-container text-[11px] mb-2 font-semibold">
+                      <span className="pill-chip bg-primary-container/60 text-on-primary-container text-xs mb-2 font-semibold">
                         {q.dimension}
                       </span>
                       <h2 className="font-display text-lg sm:text-xl font-bold text-on-surface mt-1 leading-snug">
@@ -263,7 +271,7 @@ export default function EmotionalWellbeingPage() {
                                   : 'border-outline-variant'
                               }`}
                             >
-                              {isChosen && '✓'}
+                              {isChosen && <ModuleIcon name="check" className="w-3.5 h-3.5" strokeWidth={2.6} />}
                             </div>
                           </button>
                         );
@@ -297,7 +305,7 @@ export default function EmotionalWellbeingPage() {
                           disabled={totalAnswered < EMOTIONAL_QUESTIONS.length}
                           className="btn-primary !w-auto !py-2.5 !px-6 text-xs sm:text-sm font-semibold disabled:opacity-40 shadow-cloud-sm"
                         >
-                          Ver Mis Resultados 🌸
+                          Ver Mis Resultados
                         </button>
                       )}
                     </div>
@@ -311,7 +319,7 @@ export default function EmotionalWellbeingPage() {
               <div className="flex items-center justify-between border-b border-surface-container pb-4">
                 <div>
                   <span className="font-body text-xs text-on-surface-variant">Resultado de tu evaluación</span>
-                  <p className="font-body text-xs text-outline">{testResult.displayDate} {testResult.week ? `· Semana ${testResult.week}` : ''}</p>
+                  <p className="font-body text-xs text-on-surface-variant">{testResult.displayDate} {testResult.week ? `· Semana ${testResult.week}` : ''}</p>
                 </div>
                 <span className={`pill-chip ${testResult.range.badgeColor} text-xs font-bold`}>
                   {testResult.range.badge}
@@ -319,16 +327,14 @@ export default function EmotionalWellbeingPage() {
               </div>
 
               {/* Medidor de Puntaje */}
-              <div className="bg-surface-low rounded-2xl p-5 border border-surface-container flex flex-col items-center text-center">
-                <span className="text-4xl mb-2">
-                  {testResult.range.level === 'optimo' ? '🌿' : testResult.range.level === 'moderado' ? '🌤️' : '💜'}
-                </span>
-                <span className="font-body text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+              <div className="bg-white/70 rounded-[22px] p-5 border border-white flex flex-col items-center text-center">
+                <ClayIcon name={testResult.range.level === 'optimo' ? 'sprout' : testResult.range.level === 'moderado' ? 'cloud' : 'heart'} tone={testResult.range.level === 'optimo' ? 'aqua' : testResult.range.level === 'moderado' ? 'durazno' : 'lila'} size="lg" className="mb-2" />
+                <span className="font-body text-xs font-semibold text-on-surface-variant">
                   Puntaje de Bienestar Emocional
                 </span>
                 <div className="flex items-baseline gap-1 my-1">
                   <span className="font-display text-4xl font-bold text-primary">{testResult.score}</span>
-                  <span className="font-body text-sm text-outline">/ 30 puntos</span>
+                  <span className="font-body text-sm text-on-surface-variant">/ 30 puntos</span>
                 </div>
 
                 {/* Barra segmentada */}
@@ -338,7 +344,7 @@ export default function EmotionalWellbeingPage() {
                     <div className="w-1/3 bg-tertiary/70" title="9-14 Moderado" />
                     <div className="w-1/3 bg-error/70" title="15-30 Vulnerable" />
                   </div>
-                  <div className="flex justify-between text-[10px] text-outline mt-1 font-body">
+                  <div className="flex justify-between text-xs text-on-surface-variant mt-1 font-body">
                     <span>Equilibrio (0-8)</span>
                     <span>Cansancio (9-14)</span>
                     <span>Alerta (15+)</span>
@@ -359,7 +365,7 @@ export default function EmotionalWellbeingPage() {
                 </p>
 
                 <div className="pt-2 border-t border-current/10">
-                  <span className="font-body text-xs font-bold uppercase tracking-wider block mb-1">
+                  <span className="font-body text-xs font-bold block mb-1">
                     Paso Recomendado:
                   </span>
                   <p className="font-body text-xs leading-relaxed">
@@ -373,7 +379,7 @@ export default function EmotionalWellbeingPage() {
                 <div className="p-4 rounded-xl bg-error-container/30 border border-error/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                   <div>
                     <p className="font-body font-bold text-sm text-error flex items-center gap-1.5">
-                      <span>💜</span> Canales Gratuitos de Escucha en Colombia
+                      Canales Gratuitos de Escucha en Colombia
                     </p>
                     <p className="font-body text-xs text-on-surface-variant mt-0.5">
                       Puedes marcar gratis desde tu celular a la Línea 106 o Línea Púrpura (018000 112 137).
@@ -394,7 +400,6 @@ export default function EmotionalWellbeingPage() {
                   onClick={() => setActiveTab('tips')}
                   className="btn-primary flex-1 text-sm font-semibold flex items-center justify-center gap-2"
                 >
-                  <span>💡</span>
                   <span>Explorar Tips para Sentirte Mejor</span>
                 </button>
                 <button
@@ -407,11 +412,11 @@ export default function EmotionalWellbeingPage() {
 
               {savedSuccess && (
                 <p className="text-center font-body text-xs text-secondary font-semibold animate-fadeIn">
-                  ✓ Tu evaluación ha sido guardada en tu bitácora personal.
+                  Tu evaluación ha sido guardada en tu bitácora personal.
                 </p>
               )}
 
-              <p className="font-body text-[11px] text-outline text-center">
+              <p className="font-body text-xs text-on-surface-variant text-center">
                 * Este test es una herramienta de orientación y tamizaje de bienestar perinatal. No constituye un diagnóstico clínico formal. Ante cualquier duda, consulta con tu médico u obstetra.
               </p>
             </div>
@@ -467,7 +472,7 @@ export default function EmotionalWellbeingPage() {
                     <span className="w-10 h-10 rounded-full bg-primary-container/70 flex items-center justify-center text-xl shrink-0">
                       {tip.icon}
                     </span>
-                    <span className="pill-chip bg-surface-container text-on-surface-variant text-[10px] uppercase font-semibold">
+                    <span className="pill-chip bg-surface-container text-on-surface-variant text-xs font-semibold">
                       {ASRT_TIPS_CATEGORIES.find((c) => c.id === tip.category)?.name.split(' ')[0]}
                     </span>
                   </div>
@@ -497,8 +502,8 @@ export default function EmotionalWellbeingPage() {
                 </div>
 
                 <div className="mt-4 pt-3 border-t border-surface-container flex items-center justify-between gap-2">
-                  <span className="font-body text-[10px] text-outline truncate max-w-[200px]" title={tip.evidence}>
-                    📚 {tip.evidence}
+                  <span className="font-body text-xs text-on-surface-variant truncate max-w-[200px]" title={tip.evidence}>
+                    {tip.evidence}
                   </span>
 
                   {tip.hasInteractiveAction === 'breathing' && (
@@ -516,7 +521,7 @@ export default function EmotionalWellbeingPage() {
 
           {filteredTips.length === 0 && (
             <div className="card text-center py-12 text-on-surface-variant">
-              <span className="text-3xl block mb-2">🔍</span>
+              <ClayIcon name="info" tone="lila" size="lg" className="mx-auto mb-3" />
               <p className="font-body text-sm font-semibold">No se encontraron tips con ese criterio</p>
               <button
                 onClick={() => { setSelectedCategory('todos'); setSearchTip(''); }}
@@ -536,7 +541,6 @@ export default function EmotionalWellbeingPage() {
         <div className="space-y-6">
           <div className="card bg-primary-container/20 border border-primary/20">
             <h2 className="font-display text-lg font-bold text-on-surface flex items-center gap-2 mb-1">
-              <span>🇨🇴</span>
               <span>Canales Oficiales y Gratuitos de Salud Mental en Colombia</span>
             </h2>
             <p className="font-body text-xs sm:text-sm text-on-surface-variant leading-relaxed">
@@ -550,7 +554,7 @@ export default function EmotionalWellbeingPage() {
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <span className="text-2xl">{line.icon}</span>
-                    <span className="pill-chip bg-surface-container text-on-surface-variant text-[11px] font-semibold">
+                    <span className="pill-chip bg-surface-container text-on-surface-variant text-xs font-semibold">
                       {line.type}
                     </span>
                   </div>
@@ -569,7 +573,6 @@ export default function EmotionalWellbeingPage() {
                   href={line.callAction}
                   className="btn-primary !py-2.5 text-xs font-semibold text-center flex items-center justify-center gap-2"
                 >
-                  <span>📞</span>
                   <span>Llamar ahora</span>
                 </a>
               </div>
@@ -577,7 +580,7 @@ export default function EmotionalWellbeingPage() {
           </div>
 
           <div className="card !p-4 bg-surface-container/60 border border-outline-variant/30 text-xs text-on-surface-variant space-y-1">
-            <p className="font-semibold text-on-surface">ℹ️ Derecho a la atención en salud mental materna:</p>
+            <p className="font-semibold text-on-surface">Derecho a la atención en salud mental materna:</p>
             <p>
               Bajo la Resolución 3280 de 2018 del Ministerio de Salud de Colombia, todas las EPS e IPS del país tienen la obligación de brindar valoración y tamizaje de salud mental durante el embarazo y postparto como parte de la Ruta de Atención Materno Perinatal.
             </p>
@@ -601,7 +604,7 @@ export default function EmotionalWellbeingPage() {
                   setHistory([]);
                 }
               }}
-              className="text-xs text-outline hover:text-error transition-colors"
+              className="text-xs text-on-surface-variant hover:text-error transition-colors"
             >
               Borrar historial
             </button>
@@ -611,16 +614,17 @@ export default function EmotionalWellbeingPage() {
             {history.map((item, idx) => (
               <div key={idx} className="card !p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-surface-container">
                 <div className="flex items-start gap-3">
-                  <span className="text-2xl mt-0.5">
-                    {item.range.level === 'optimo' ? '🟢' : item.range.level === 'moderado' ? '🟡' : '🔴'}
-                  </span>
+                  <span
+                    className={`mt-1.5 w-3 h-3 rounded-full shrink-0 ${item.range.level === 'optimo' ? 'bg-emerald-500' : item.range.level === 'moderado' ? 'bg-amber-400' : 'bg-rose-500'}`}
+                    aria-hidden="true"
+                  />
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-body text-sm font-bold text-on-surface">
                         {item.range.title}
                       </span>
                       {item.week && (
-                        <span className="pill-chip bg-surface-container text-on-surface-variant text-[11px]">
+                        <span className="pill-chip bg-surface-container text-on-surface-variant text-xs">
                           Semana {item.week}
                         </span>
                       )}
@@ -628,7 +632,7 @@ export default function EmotionalWellbeingPage() {
                     <p className="font-body text-xs text-on-surface-variant mt-0.5">
                       Puntaje: <strong>{item.score} / 30</strong> · Realizado el {item.displayDate || item.date}
                     </p>
-                    <p className="font-body text-xs text-outline mt-1 line-clamp-1">
+                    <p className="font-body text-xs text-on-surface-variant mt-1 line-clamp-1">
                       {item.range.summary}
                     </p>
                   </div>

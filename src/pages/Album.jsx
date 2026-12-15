@@ -4,6 +4,7 @@ import AppLayout from '../components/AppLayout';
 import { LoadingState, EmptyState } from '../components/States';
 import { api, uploadFile, getFileUrl, getDirectMinioUrl, downloadAlbumZip } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import MemoryCard from '../components/MemoryCard';
 import ModuleIcon from '../components/ModuleIcons';
 import { PageHeader, Fab } from '../components/PageParts';
 
@@ -159,7 +160,7 @@ export default function Album() {
             type="button"
             onClick={handleDownloadZip}
             disabled={zipBusy}
-            className="h-11 px-4 rounded-full bg-secondary-container text-on-secondary-container text-[13px] font-bold disabled:opacity-60 shrink-0"
+            className="h-11 px-4 rounded-full bg-secondary-container text-on-secondary-container text-sm font-semibold shadow-cloud-sm disabled:opacity-60 shrink-0"
             title="Descargar todas las fotos del album en un archivo ZIP"
           >
             {zipBusy ? 'Preparando...' : 'Descargar ZIP'}
@@ -170,29 +171,31 @@ export default function Album() {
       {!showForm && error && <p role="alert" className="mb-4 text-xs text-error font-body">{error}</p>}
 
       {isFamilyMember && (
-        <div className="mb-6 p-4 rounded-3xl bg-secondary-container text-on-secondary-container text-xs font-bold flex items-center gap-2">
+        <div className="mb-6 p-4 rounded-[22px] bg-secondary-container text-on-secondary-container text-sm font-semibold flex items-center gap-2" role="status">
           <ModuleIcon name="info" className="w-5 h-5 shrink-0" />
           <span>Modo Acompañante Familiar: Tienes acceso de solo lectura para disfrutar de las memorias y fotos del bebé.</span>
         </div>
       )}
 
+      {!showForm && items.length > 0 && <MemoryCard />}
+
       {showForm && (
         <form onSubmit={handleSubmit} className="card mb-6 flex flex-col gap-4">
           <h3 className="font-display text-lg font-semibold">Agregar fotografía</h3>
           <div>
-            <label className="field-label">Fotografía</label>
-            <input
+            <label htmlFor="alb-fotografia" className="field-label">Fotografía</label>
+            <input id="alb-fotografia"
               type="file"
               accept="image/*,.jpg,.jpeg,.png,.webp,.heic,.heif"
               onChange={(e) => setFile(e.target.files?.[0] || null)}
               className="input-field"
             />
             {file && (
-              <div className="mt-2 flex items-center gap-3 p-2 bg-surface-container/50 rounded-2xl">
+              <div className="mt-2 flex items-center gap-3 p-2 bg-white/70 rounded-[22px]">
                 <img
                   src={URL.createObjectURL(file)}
                   alt="Vista previa"
-                  className="w-14 h-14 rounded-xl object-cover"
+                  className="w-14 h-14 rounded-full object-cover"
                 />
                 <div className="text-xs">
                   <p className="font-medium text-on-surface truncate max-w-[200px]">{file.name}</p>
@@ -203,20 +206,20 @@ export default function Album() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="field-label">Categoría</label>
-              <select className="input-field" value={form.category} onChange={set('category')}>
+              <label htmlFor="alb-categoria" className="field-label">Categoría</label>
+              <select id="alb-categoria" className="input-field" value={form.category} onChange={set('category')}>
                 {CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
               </select>
             </div>
-            <div><label className="field-label">Semana</label><input type="number" min={1} max={42} className="input-field" value={form.weekNumber} onChange={set('weekNumber')} /></div>
+            <div><label htmlFor="alb-semana" className="field-label">Semana</label><input id="alb-semana" type="number" min={1} max={42} className="input-field" value={form.weekNumber} onChange={set('weekNumber')} /></div>
           </div>
-          <div><label className="field-label">Fecha</label><input type="date" required className="input-field" value={form.date} onChange={set('date')} /></div>
-          <div><label className="field-label">Descripción</label><input className="input-field" placeholder="Ej. Primera ecografía" value={form.description} onChange={set('description')} /></div>
+          <div><label htmlFor="alb-fecha" className="field-label">Fecha</label><input id="alb-fecha" type="date" required className="input-field" value={form.date} onChange={set('date')} /></div>
+          <div><label htmlFor="alb-descripcion" className="field-label">Descripción</label><input id="alb-descripcion" className="input-field" placeholder="Ej. Primera ecografía" value={form.description} onChange={set('description')} /></div>
           <div>
-            <label className="field-label">Recuerdo / comentario</label>
-            <textarea className="input-field" rows={2} placeholder="Hoy escuchamos por primera vez los latidos de nuestro bebé." value={form.comment} onChange={set('comment')} />
+            <label htmlFor="alb-recuerdo-comentario" className="field-label">Recuerdo / comentario</label>
+            <textarea id="alb-recuerdo-comentario" className="input-field" rows={2} placeholder="Hoy escuchamos por primera vez los latidos de nuestro bebé." value={form.comment} onChange={set('comment')} />
           </div>
-          {error && <p className="text-error text-sm font-body">{error}</p>}
+          {error && <p className="text-error text-sm font-body" role="alert">{error}</p>}
           <button type="submit" disabled={saving} className="btn-primary">{saving ? 'Subiendo...' : 'Guardar en el álbum'}</button>
         </form>
       )}
@@ -226,15 +229,15 @@ export default function Album() {
       )}
 
       {items.length > 0 && presentCategories.length > 0 && (
-        <div className="flex gap-2 overflow-x-auto pb-1 mb-4 -mx-1 px-1" role="group" aria-label="Filtrar por categoría">
+        <div className="fv-strip flex gap-2 overflow-x-auto py-1 mb-4 -mx-1 px-1" role="group" aria-label="Filtrar por categoría">
           {[{ value: 'todas', label: 'Todas' }, ...presentCategories].map((c) => (
             <button
               key={c.value}
               type="button"
               aria-pressed={filter === c.value}
               onClick={() => setFilter(c.value)}
-              className={`px-4 py-2.5 rounded-[20px] text-[13px] font-bold font-body whitespace-nowrap transition-colors active:scale-95 ${
-                filter === c.value ? 'bg-primary text-on-primary shadow-cloud-sm' : 'bg-white text-on-surface-variant shadow-cloud-sm'
+              className={`inline-flex items-center min-h-10 px-4 rounded-full text-sm font-semibold font-body whitespace-nowrap transition-colors ${
+                filter === c.value ? 'grad-primary shadow-cloud-sm' : 'bg-white/80 border border-white text-on-surface'
               }`}
             >
               {c.label}
@@ -248,7 +251,7 @@ export default function Album() {
           const mosaic = g.photos.length >= 3;
           return (
             <section key={g.key} aria-label={g.title}>
-              <h2 className="font-body text-xs font-bold uppercase tracking-[0.06em] text-on-surface-variant mb-2.5">{g.title}</h2>
+              <h2 className="font-display text-base font-semibold text-on-surface mb-2.5">{g.title}</h2>
               <div className={`grid gap-2.5 ${mosaic ? 'grid-cols-2 md:grid-cols-4 auto-rows-[120px] md:auto-rows-[150px]' : 'grid-cols-2 md:grid-cols-3'}`}>
                 {g.photos.map((p, idx) => {
                   const tint = CATEGORY_TINT[p.category] || CATEGORY_TINT.momento_especial;
@@ -261,11 +264,12 @@ export default function Album() {
                         setModalImgError(false);
                         setSelected(p);
                       }}
-                      aria-label={`Abrir foto ${p.description || categoryLabel(p.category) || ''}`.trim()}
-                      className={`relative group cursor-pointer overflow-hidden shadow-cloud-sm bg-gradient-to-br ${tint.bg} ${
+                      className={`relative group cursor-pointer overflow-hidden shadow-cloud-sm border-2 border-white bg-gradient-to-br ${tint.bg} ${
                         big ? 'row-span-2 col-span-1 md:col-span-2 rounded-[26px]' : mosaic ? 'rounded-[22px]' : 'aspect-square rounded-[26px]'
                       }`}
                     >
+                      {/* El nombre accesible sale del contenido: "Abrir foto" + descripción (alt) + categoría visible */}
+                      <span className="sr-only">Abrir foto </span>
                       <img
                         src={getFileUrl(p.imageUrl)}
                         alt={p.description || ''}
@@ -287,7 +291,7 @@ export default function Album() {
                       />
                       <div className="hidden absolute inset-0 flex-col items-center justify-center p-2 text-center text-on-surface-variant">
                         <ModuleIcon name="camera" className="w-7 h-7 mb-1" />
-                        <span className="text-[11px] font-medium truncate w-full">{p.description || 'Fotografía'}</span>
+                        <span className="text-xs font-medium truncate w-full">{p.description || 'Fotografía'}</span>
                       </div>
                       {(big || !mosaic) && categoryLabel(p.category) && (
                         <span className={`absolute bottom-2.5 left-2.5 px-3 py-1.5 rounded-[14px] bg-white/95 text-xs font-bold shadow-sm ${tint.label}`}>
@@ -308,7 +312,7 @@ export default function Album() {
 
       {selected && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 animate-fade-in" onClick={() => setSelected(null)}>
-          <div className="bg-white rounded-[28px] max-w-sm w-full max-h-[92vh] overflow-y-auto shadow-2xl" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+          <div className="rounded-[30px] max-w-sm w-full max-h-[92vh] overflow-y-auto shadow-float" style={{ background: 'var(--glass-strong)' }} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
             {modalImgError ? (
               <div className="w-full aspect-square bg-surface-container/60 flex flex-col items-center justify-center p-6 text-center text-on-surface-variant">
                 <ModuleIcon name="camera" className="w-10 h-10 mb-2" />
@@ -359,7 +363,7 @@ export default function Album() {
               )}
               {selected.comment && <p className="font-body text-sm">{selected.comment}</p>}
               <div className="flex gap-3 mt-4">
-                <button onClick={() => setSelected(null)} className="btn-secondary">Cerrar</button>
+                <button type="button" onClick={() => setSelected(null)} className="btn-secondary">Cerrar</button>
                 {isOwner && (
                   <button onClick={() => remove(selected.id)} className="btn-ghost text-error">Eliminar</button>
                 )}

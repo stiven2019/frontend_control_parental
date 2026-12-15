@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import TermsModal from '../components/TermsModal';
+import { BrandMark } from './Login';
 import { TERMS_SECTIONS } from '../data/termsContent';
 
 export default function Register() {
@@ -53,9 +54,10 @@ export default function Register() {
   };
 
   return (
-    <div className="auth-shell min-h-screen bg-surface flex flex-col justify-center px-6 py-10">
-      <div className="w-full max-w-sm mx-auto bg-white rounded-lg shadow-cloud p-6 sm:p-8">
-        <h1 className="font-display text-3xl font-semibold text-primary mb-2">Comencemos juntas</h1>
+    <div className="auth-shell min-h-screen flex flex-col justify-center px-6 py-10">
+      <div className="w-full max-w-sm mx-auto glass p-6 sm:p-8">
+        <BrandMark />
+        <h1 className="font-display text-3xl font-semibold text-on-surface mb-2">Comencemos juntas</h1>
         <p className="font-body text-sm text-on-surface-variant mb-8">
           Crea tu cuenta para guardar cada momento de tu embarazo.
         </p>
@@ -63,57 +65,57 @@ export default function Register() {
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="field-label">Nombre</label>
-              <input required className="input-field" value={form.firstName} onChange={set('firstName')} />
+              <label className="field-label" htmlFor="reg-first-name">Nombre</label>
+              <input id="reg-first-name" required className="input-field" value={form.firstName} onChange={set('firstName')} />
             </div>
             <div>
-              <label className="field-label">Apellidos</label>
-              <input required className="input-field" value={form.lastName} onChange={set('lastName')} />
+              <label className="field-label" htmlFor="reg-last-name">Apellidos</label>
+              <input id="reg-last-name" required className="input-field" value={form.lastName} onChange={set('lastName')} />
             </div>
           </div>
 
           <div>
-            <label className="field-label">Correo electrónico</label>
-            <input type="email" required className="input-field" value={form.email} onChange={set('email')} />
+            <label className="field-label" htmlFor="reg-email">Correo electrónico</label>
+            <input id="reg-email" type="email" required className="input-field" value={form.email} onChange={set('email')} />
           </div>
 
           <div>
-            <label className="field-label">Número de teléfono</label>
-            <input className="input-field" value={form.phone} onChange={set('phone')} />
+            <label className="field-label" htmlFor="reg-phone">Número de teléfono</label>
+            <input id="reg-phone" className="input-field" value={form.phone} onChange={set('phone')} />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="field-label">Contraseña</label>
-              <input type="password" required className="input-field" value={form.password} onChange={set('password')} />
+              <label className="field-label" htmlFor="reg-password">Contraseña</label>
+              <input id="reg-password" type="password" required className="input-field" value={form.password} onChange={set('password')} />
             </div>
             <div>
-              <label className="field-label">Confirmar</label>
-              <input type="password" required className="input-field" value={form.confirmPassword} onChange={set('confirmPassword')} />
+              <label className="field-label" htmlFor="reg-confirm">Confirmar</label>
+              <input id="reg-confirm" type="password" required className="input-field" value={form.confirmPassword} onChange={set('confirmPassword')} />
             </div>
           </div>
 
           <div>
-            <label className="field-label">Fecha de nacimiento (mamá)</label>
-            <input type="date" className="input-field" value={form.motherBirthDate} onChange={set('motherBirthDate')} />
+            <label className="field-label" htmlFor="reg-birth">Fecha de nacimiento (mamá)</label>
+            <input id="reg-birth" type="date" className="input-field" value={form.motherBirthDate} onChange={set('motherBirthDate')} />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="field-label">Número de embarazo</label>
-              <input type="number" min={1} className="input-field" value={form.currentPregnancyNumber} onChange={set('currentPregnancyNumber')} />
+              <label className="field-label" htmlFor="reg-pregnancy-number">Número de embarazo</label>
+              <input id="reg-pregnancy-number" type="number" min={1} className="input-field" value={form.currentPregnancyNumber} onChange={set('currentPregnancyNumber')} />
             </div>
             <div>
-              <label className="field-label">Número de hijos</label>
-              <input type="number" min={0} className="input-field" value={form.numberOfChildren} onChange={set('numberOfChildren')} />
+              <label className="field-label" htmlFor="reg-children">Número de hijos</label>
+              <input id="reg-children" type="number" min={0} className="input-field" value={form.numberOfChildren} onChange={set('numberOfChildren')} />
             </div>
           </div>
 
           {/* Bloque Destacado de Términos y Condiciones */}
-          <div className={`p-4 rounded-3xl border-2 transition-all ${
+          <div className={`p-4 rounded-[22px] border-2 transition-all ${
             form.consentAccepted
-              ? 'bg-secondary-container/50 border-secondary/40'
-              : 'bg-surface-container/70 border-transparent'
+              ? 'bg-secondary-container/60 border-secondary/40'
+              : 'bg-white/70 border-white'
           }`}>
             <label className="flex items-start gap-3 cursor-pointer">
               <input
@@ -123,7 +125,7 @@ export default function Register() {
                 onChange={set('consentAccepted')}
                 className="mt-1 w-4 h-4 accent-primary rounded cursor-pointer shrink-0"
               />
-              <span className="font-body text-xs text-on-surface leading-relaxed">
+              <span className="font-body text-sm text-on-surface leading-relaxed">
                 He leído y acepto los{' '}
                 <button
                   type="button"
@@ -140,12 +142,12 @@ export default function Register() {
               </span>
             </label>
 
-            <div className="mt-3 pl-7 flex items-center justify-between gap-2 flex-wrap text-[11px]">
+            <div className="mt-3 pl-7 flex items-center justify-between gap-2 flex-wrap text-xs">
               <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => setShowTermsModal(true)}
-                  className="text-primary hover:underline font-semibold flex items-center gap-1 bg-white/80 px-2 py-1 rounded border border-primary/20"
+                  className="text-primary hover:underline font-semibold inline-flex items-center min-h-9 bg-white/80 px-3 rounded-full border border-primary/20"
                 >
                   Abrir en ventana emergente
                 </button>
@@ -172,7 +174,7 @@ export default function Register() {
                   <span className="font-display font-semibold text-xs text-on-surface flex items-center gap-1.5">
                     <span>Documento Completo de Términos (Colombia)</span>
                   </span>
-                  <span className="text-[10px] text-on-surface-variant bg-white px-2 py-0.5 rounded border border-outline-variant/20">
+                  <span className="text-xs text-on-surface-variant bg-white px-2 py-0.5 rounded border border-outline-variant/20">
                     7 Artículos Normativos
                   </span>
                 </div>
@@ -186,7 +188,7 @@ export default function Register() {
                       }`}
                     >
                       <div className="flex items-center gap-2 mb-1.5">
-                        <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold text-white ${
+                        <span className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold text-white ${
                           sec.highlight ? 'bg-error' : 'bg-primary'
                         }`}>
                           {sec.number}
@@ -195,7 +197,7 @@ export default function Register() {
                           {sec.title}
                         </h4>
                       </div>
-                      <div className="text-[11px] text-on-surface-variant whitespace-pre-line leading-relaxed space-y-1">
+                      <div className="text-xs text-on-surface-variant whitespace-pre-line leading-relaxed space-y-1">
                         {sec.content.split('\n\n').map((p, i) => (
                           <p key={i}>{p}</p>
                         ))}
@@ -203,14 +205,14 @@ export default function Register() {
                     </div>
                   ))}
 
-                  <div className="p-2.5 rounded-lg bg-surface-container/50 border border-outline-variant/20 text-[11px] text-on-surface-variant">
+                  <div className="p-2.5 rounded-lg bg-surface-container/50 border border-outline-variant/20 text-xs text-on-surface-variant">
                     <p className="font-semibold text-on-surface">Autoridad de Vigilancia:</p>
                     <p>Superintendencia de Industria y Comercio (SIC) — Delegatura de Protección de Datos. www.sic.gov.co</p>
                   </div>
                 </div>
 
                 <div className="mt-2.5 flex items-center justify-between gap-2">
-                  <p className="text-[11px] text-on-surface-variant">
+                  <p className="text-xs text-on-surface-variant">
                     {form.consentAccepted ? 'Has aceptado los términos' : 'Marca la casilla para confirmar tu aceptación'}
                   </p>
                   {!form.consentAccepted && (
@@ -231,8 +233,7 @@ export default function Register() {
           </div>
 
           {error && (
-            <div className="p-3.5 rounded-2xl bg-error-container flex items-start gap-2">
-              
+            <div className="p-3.5 rounded-[22px] bg-error-container flex items-start gap-2" role="alert">
               <p className="text-xs text-on-error-container font-body font-semibold leading-relaxed">{error}</p>
             </div>
           )}

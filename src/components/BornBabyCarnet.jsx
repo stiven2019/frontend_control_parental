@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import ModuleIcon from './ModuleIcons';
 import { todayStr, localDay } from '../utils/dates';
 import {
   DEFAULT_VACCINES,
@@ -8,6 +9,7 @@ import {
 } from '../data/postnatalData';
 import { api, getFileUrl, getDirectMinioUrl } from '../api/client';
 import { useAlarm } from '../context/AlarmContext';
+import GrowthChart from './GrowthChart';
 
 export default function BornBabyCarnet({ baby, onUpdateBaby }) {
   const { refreshAlarms } = useAlarm();
@@ -352,12 +354,12 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
                   }}
                 />
               ) : (
-                '👶'
+                <ModuleIcon name="baby" className="w-1/2 h-1/2" />
               )}
             </div>
             <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-secondary text-white uppercase tracking-wider mb-1">
-                <span>✓</span> Carnet de Salud Infantil y Crecimiento
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-secondary text-white mb-1">
+                <ModuleIcon name="check" className="w-3.5 h-3.5" strokeWidth={2.4} /> Carnet de Salud Infantil y Crecimiento
               </div>
               <h2 className="font-display font-bold text-2xl sm:text-3xl text-on-surface">
                 {baby?.provisionalName || 'Mi Bebé'}
@@ -377,7 +379,6 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
               onClick={() => setShowBirthModal(true)}
               className="btn-secondary !py-2.5 !px-4 text-xs font-semibold flex items-center justify-center gap-1.5 shadow-cloud-sm flex-1 sm:flex-initial"
             >
-              <span>📋</span>
               <span>Ficha de Parto</span>
             </button>
             <button
@@ -385,7 +386,7 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
               onClick={() => setShowControlModal(true)}
               className="btn-primary !py-2.5 !px-4 text-xs font-semibold flex items-center justify-center gap-1.5 shadow-cloud-sm bg-secondary hover:bg-secondary/90 flex-1 sm:flex-initial"
             >
-              <span>+</span>
+              <ModuleIcon name="plus" className="w-4 h-4" />
               <span>Nuevo Control Pediátrico</span>
             </button>
           </div>
@@ -394,13 +395,13 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
         {/* MÉTRICAS RÁPIDAS DEL CARNET */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-4 border-t border-secondary/15">
           <div className="bg-white/85 p-3 rounded-xl border border-secondary/10 text-center shadow-cloud-sm">
-            <span className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider block">
+            <span className="text-xs font-semibold text-on-surface-variant block">
               Peso Actual
             </span>
             <span className="font-display font-bold text-xl sm:text-2xl text-secondary">
               {Number(currentWeightKg).toFixed(2)} kg
             </span>
-            <span className={`text-[10px] font-bold block mt-0.5 ${
+            <span className={`text-xs font-bold block mt-0.5 ${
               diagnosis.weightStatus.tone === 'success' ? 'text-secondary' : 'text-error'
             }`}>
               {diagnosis.weightStatus.status}
@@ -408,37 +409,37 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
           </div>
 
           <div className="bg-white/85 p-3 rounded-xl border border-secondary/10 text-center shadow-cloud-sm">
-            <span className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider block">
+            <span className="text-xs font-semibold text-on-surface-variant block">
               Talla Actual
             </span>
             <span className="font-display font-bold text-xl sm:text-2xl text-primary">
               {Number(currentLengthCm).toFixed(1)} cm
             </span>
-            <span className="text-[10px] font-bold text-primary block mt-0.5">
+            <span className="text-xs font-bold text-primary block mt-0.5">
               {diagnosis.lengthStatus.status}
             </span>
           </div>
 
           <div className="bg-white/85 p-3 rounded-xl border border-secondary/10 text-center shadow-cloud-sm">
-            <span className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider block">
+            <span className="text-xs font-semibold text-on-surface-variant block">
               Perímetro Cefálico
             </span>
             <span className="font-display font-bold text-xl sm:text-2xl text-tertiary">
               {Number(currentHeadCircCm).toFixed(1)} cm
             </span>
-            <span className="text-[10px] font-bold text-tertiary block mt-0.5">
+            <span className="text-xs font-bold text-tertiary block mt-0.5">
               {diagnosis.headStatus.status}
             </span>
           </div>
 
           <div className="bg-white/85 p-3 rounded-xl border border-secondary/10 text-center shadow-cloud-sm">
-            <span className="text-[11px] font-semibold text-on-surface-variant uppercase tracking-wider block">
+            <span className="text-xs font-semibold text-on-surface-variant block">
               Vacunas al Día
             </span>
             <span className="font-display font-bold text-xl sm:text-2xl text-on-surface">
               {vaccinesAppliedCount} / {vaccines.length}
             </span>
-            <span className="text-[10px] font-bold text-secondary block mt-0.5">
+            <span className="text-xs font-bold text-secondary block mt-0.5">
               {Math.round((vaccinesAppliedCount / vaccines.length) * 100)}% Completado
             </span>
           </div>
@@ -446,69 +447,74 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
       </section>
 
       {/* SELECTOR DE PESTAÑAS DEL CARNET */}
-      <div className="flex gap-2 border-b border-surface-container pb-2 overflow-x-auto no-scrollbar py-1">
+      <div className="fv-strip flex gap-2 overflow-x-auto py-1 -mx-1 px-1" role="group" aria-label="Secciones del carnet">
         <button
           type="button"
           onClick={() => setActiveTab('metrics')}
-          className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 ${
+          aria-pressed={activeTab === 'metrics'}
+          className={`inline-flex items-center gap-1.5 min-h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap transition-colors shrink-0 ${
             activeTab === 'metrics'
-              ? 'bg-secondary text-white shadow-cloud-sm font-bold'
-              : 'bg-surface-container text-on-surface-variant hover:bg-surface-high'
+              ? 'grad-primary shadow-cloud-sm'
+              : 'bg-white/80 border border-white text-on-surface hover:bg-white'
           }`}
         >
-          <span>📈</span>
+          <ModuleIcon name="pulse" className="w-4 h-4" />
           <span>Curvas y Controles ({postnatalControls.length})</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('vaccines')}
-          className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 ${
+          aria-pressed={activeTab === 'vaccines'}
+          className={`inline-flex items-center gap-1.5 min-h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap transition-colors shrink-0 ${
             activeTab === 'vaccines'
-              ? 'bg-secondary text-white shadow-cloud-sm font-bold'
-              : 'bg-surface-container text-on-surface-variant hover:bg-surface-high'
+              ? 'grad-primary shadow-cloud-sm'
+              : 'bg-white/80 border border-white text-on-surface hover:bg-white'
           }`}
         >
-          <span>💉</span>
+          <ModuleIcon name="steth" className="w-4 h-4" />
           <span>Vacunación PAI ({vaccinesAppliedCount}/{vaccines.length})</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('care')}
-          className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 ${
+          aria-pressed={activeTab === 'care'}
+          className={`inline-flex items-center gap-1.5 min-h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap transition-colors shrink-0 ${
             activeTab === 'care'
-              ? 'bg-secondary text-white shadow-cloud-sm font-bold'
-              : 'bg-surface-container text-on-surface-variant hover:bg-surface-high'
+              ? 'grad-primary shadow-cloud-sm'
+              : 'bg-white/80 border border-white text-on-surface hover:bg-white'
           }`}
         >
-          <span>🍼</span>
+          <ModuleIcon name="stroller" className="w-4 h-4" />
           <span>Cuidados del Bebé Nacido</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('milestones')}
-          className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 ${
+          aria-pressed={activeTab === 'milestones'}
+          className={`inline-flex items-center gap-1.5 min-h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap transition-colors shrink-0 ${
             activeTab === 'milestones'
-              ? 'bg-secondary text-white shadow-cloud-sm font-bold'
-              : 'bg-surface-container text-on-surface-variant hover:bg-surface-high'
+              ? 'grad-primary shadow-cloud-sm'
+              : 'bg-white/80 border border-white text-on-surface hover:bg-white'
           }`}
         >
-          <span>🧠</span>
+          <ModuleIcon name="sprout" className="w-4 h-4" />
           <span>Hitos del Desarrollo ({milestonesCompletedCount}/{milestones.length})</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('birth')}
-          className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 shrink-0 ${
+          aria-pressed={activeTab === 'birth'}
+          className={`inline-flex items-center gap-1.5 min-h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap transition-colors shrink-0 ${
             activeTab === 'birth'
-              ? 'bg-secondary text-white shadow-cloud-sm font-bold'
-              : 'bg-surface-container text-on-surface-variant hover:bg-surface-high'
+              ? 'grad-primary shadow-cloud-sm'
+              : 'bg-white/80 border border-white text-on-surface hover:bg-white'
           }`}
         >
-          <span>📋</span>
+          <ModuleIcon name="carnet" className="w-4 h-4" />
           <span>Ficha de Nacimiento</span>
         </button>
       </div>
@@ -516,12 +522,14 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
       {/* CONTENIDO 1: CURVAS DE CRECIMIENTO Y CONTROLES PEDIÁTRICOS */}
       {activeTab === 'metrics' && (
         <div className="space-y-6">
+          <GrowthChart baby={baby} />
+
           {/* Diagnóstico Antropométrico OMS */}
           <div className="card p-5 border border-outline-variant/30 shadow-cloud-sm">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
               <div>
                 <h3 className="font-display font-bold text-lg text-on-surface flex items-center gap-2">
-                  <span>📊</span> Diagnóstico Antropométrico según la OMS
+                  Diagnóstico Antropométrico según la OMS
                 </h3>
                 <p className="text-xs text-on-surface-variant">
                   Valores comparados con los estándares internacionales de crecimiento infantil para {baby?.sex === 'nina' ? 'niñas' : 'niños'}.
@@ -532,7 +540,6 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
                 onClick={openNextControlReminderModal}
                 className="btn-secondary !py-2 !px-3.5 text-xs font-semibold flex items-center gap-1.5 border border-secondary/30 text-secondary bg-secondary-container/20 hover:bg-secondary-container/40 self-start sm:self-auto"
               >
-                <span>⏰</span>
                 <span>Recordar Próximo Control</span>
               </button>
             </div>
@@ -541,7 +548,7 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
               <div className="p-4 rounded-2xl bg-surface-container/30 border border-outline-variant/20">
                 <div className="flex items-center justify-between mb-2">
                   <span className="font-bold text-xs text-on-surface">Peso para la Edad</span>
-                  <span className={`pill-chip text-[10px] font-bold ${
+                  <span className={`pill-chip text-xs font-bold ${
                     diagnosis.weightStatus.tone === 'success' ? 'bg-secondary text-white' : 'bg-error text-white'
                   }`}>
                     {diagnosis.weightStatus.status}
@@ -550,7 +557,7 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
                 <p className="text-xs text-on-surface-variant leading-relaxed">
                   {diagnosis.weightStatus.text}.
                 </p>
-                <div className="mt-3 pt-2 border-t border-outline-variant/20 text-[11px] text-on-surface-variant flex justify-between">
+                <div className="mt-3 pt-2 border-t border-outline-variant/20 text-xs text-on-surface-variant flex justify-between">
                   <span>Rango OMS esperado:</span>
                   <strong>{diagnosis.references.weight.min} - {diagnosis.references.weight.max} kg</strong>
                 </div>
@@ -559,14 +566,14 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
               <div className="p-4 rounded-2xl bg-surface-container/30 border border-outline-variant/20">
                 <div className="flex items-center justify-between mb-2">
                   <span className="font-bold text-xs text-on-surface">Talla para la Edad</span>
-                  <span className="pill-chip text-[10px] font-bold bg-primary text-white">
+                  <span className="pill-chip text-xs font-bold bg-primary text-white">
                     {diagnosis.lengthStatus.status}
                   </span>
                 </div>
                 <p className="text-xs text-on-surface-variant leading-relaxed">
                   {diagnosis.lengthStatus.text}.
                 </p>
-                <div className="mt-3 pt-2 border-t border-outline-variant/20 text-[11px] text-on-surface-variant flex justify-between">
+                <div className="mt-3 pt-2 border-t border-outline-variant/20 text-xs text-on-surface-variant flex justify-between">
                   <span>Rango OMS esperado:</span>
                   <strong>{diagnosis.references.length.min} - {diagnosis.references.length.max} cm</strong>
                 </div>
@@ -575,14 +582,14 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
               <div className="p-4 rounded-2xl bg-surface-container/30 border border-outline-variant/20">
                 <div className="flex items-center justify-between mb-2">
                   <span className="font-bold text-xs text-on-surface">Perímetro Cefálico</span>
-                  <span className="pill-chip text-[10px] font-bold bg-tertiary text-white">
+                  <span className="pill-chip text-xs font-bold bg-tertiary text-white">
                     {diagnosis.headStatus.status}
                   </span>
                 </div>
                 <p className="text-xs text-on-surface-variant leading-relaxed">
                   {diagnosis.headStatus.text}.
                 </p>
-                <div className="mt-3 pt-2 border-t border-outline-variant/20 text-[11px] text-on-surface-variant flex justify-between">
+                <div className="mt-3 pt-2 border-t border-outline-variant/20 text-xs text-on-surface-variant flex justify-between">
                   <span>Rango OMS esperado:</span>
                   <strong>{diagnosis.references.headCirc.min} - {diagnosis.references.headCirc.max} cm</strong>
                 </div>
@@ -595,7 +602,7 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
               <div>
                 <h3 className="font-display font-bold text-base text-on-surface flex items-center gap-2">
-                  <span>🩺</span> Bitácora de Controles Pediátricos Postnatales
+                  Bitácora de Controles Pediátricos Postnatales
                 </h3>
                 <p className="text-xs text-on-surface-variant">
                   Registros médicos presenciales después del nacimiento.
@@ -612,7 +619,7 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
 
             {postnatalControls.length === 0 ? (
               <div className="text-center py-8 bg-surface-container/20 rounded-2xl border border-dashed border-outline-variant/40">
-                <span className="text-3xl block mb-2">🩺📋</span>
+                <span className="clay clay-aqua clay-lg mx-auto mb-3" aria-hidden="true"><ModuleIcon name="steth" className="w-6 h-6" /></span>
                 <p className="font-display font-bold text-sm text-on-surface">
                   Aún no has registrado controles pediátricos
                 </p>
@@ -639,19 +646,19 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
                         <span className="font-display font-bold text-sm text-on-surface">
                           Control de los {ctrl.ageMonths} meses
                         </span>
-                        <span className="text-[11px] text-on-surface-variant font-medium">
+                        <span className="text-xs text-on-surface-variant font-medium">
                           ({ctrl.date})
                         </span>
                       </div>
                       <div className="flex flex-wrap items-center gap-3 text-xs text-on-surface-variant mt-1.5">
-                        <span>⚖️ <strong>{ctrl.weightKg} kg</strong></span>
-                        <span>📏 <strong>{ctrl.lengthCm} cm</strong></span>
-                        <span>📐 <strong>{ctrl.headCircCm} cm</strong> (PC)</span>
-                        {ctrl.doctorName && <span>👨‍⚕️ Dr(a). {ctrl.doctorName}</span>}
+                        <span>Peso <strong>{ctrl.weightKg} kg</strong></span>
+                        <span>Talla <strong>{ctrl.lengthCm} cm</strong></span>
+                        <span>PC <strong>{ctrl.headCircCm} cm</strong></span>
+                        {ctrl.doctorName && <span>Dr(a). {ctrl.doctorName}</span>}
                       </div>
                       {ctrl.notes && (
-                        <p className="mt-2 text-[11px] text-on-surface bg-surface-container/30 p-2 rounded-lg">
-                          📝 {ctrl.notes}
+                        <p className="mt-2 text-xs text-on-surface bg-surface-container/30 p-2 rounded-lg">
+                          {ctrl.notes}
                         </p>
                       )}
                     </div>
@@ -669,7 +676,7 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-surface-container">
             <div>
               <h3 className="font-display font-bold text-base text-on-surface flex items-center gap-2">
-                <span>💉</span> Esquema Oficial de Vacunación Infantil (PAI Colombia)
+                Esquema Oficial de Vacunación Infantil (PAI Colombia)
               </h3>
               <p className="text-xs text-on-surface-variant">
                 Control de todas las vacunas obligatorias y gratuitas. Puedes programar alarmas para cada dosis.
@@ -680,7 +687,7 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
                 <span className="text-xs font-bold text-secondary block">
                   {vaccinesAppliedCount} de {vaccines.length} aplicadas
                 </span>
-                <span className="text-[10px] text-on-surface-variant">
+                <span className="text-xs text-on-surface-variant">
                   {Math.round((vaccinesAppliedCount / vaccines.length) * 100)}% al día
                 </span>
               </div>
@@ -717,25 +724,25 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-display font-bold text-sm text-on-surface">{v.name}</span>
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">
+                          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">
                             {v.ageGroup}
                           </span>
                         </div>
-                        <p className="text-[11px] text-on-surface-variant mt-0.5 leading-snug">
+                        <p className="text-xs text-on-surface-variant mt-0.5 leading-snug">
                           Protege contra: {v.disease}
                         </p>
-                        <p className="text-[10px] text-outline mt-0.5">
+                        <p className="text-xs text-on-surface-variant mt-0.5">
                           Dosis: {v.dose}
                         </p>
                         {v.applied && v.dateApplied && (
-                          <p className="text-[11px] font-bold text-secondary mt-1 flex items-center gap-1">
-                            <span>✓</span> Aplicada el {v.dateApplied}
+                          <p className="text-xs font-bold text-secondary mt-1 flex items-center gap-1">
+                            <ModuleIcon name="check" className="w-3.5 h-3.5" strokeWidth={2.4} /> Aplicada el {v.dateApplied}
                           </p>
                         )}
                       </div>
                     </div>
 
-                    <span className={`pill-chip !py-0.5 !px-2.5 text-[10px] shrink-0 font-bold ${
+                    <span className={`pill-chip !py-0.5 !px-2.5 text-xs shrink-0 font-bold ${
                       v.applied
                         ? 'bg-secondary text-white'
                         : 'bg-surface-container text-on-surface-variant'
@@ -747,12 +754,11 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
                   {/* Acciones de recordatorio / alarma para la vacuna */}
                   <div className="pt-2 border-t border-surface-container/60 flex items-center justify-between gap-2">
                     {activeReminder ? (
-                      <span className="text-[11px] text-secondary font-semibold flex items-center gap-1">
-                        <span>⏰</span>
+                      <span className="text-xs text-secondary font-semibold flex items-center gap-1">
                         <span>Alarma: {activeReminder.date} ({activeReminder.time?.slice(0, 5) || '08:30'})</span>
                       </span>
                     ) : (
-                      <span className="text-[10px] text-outline">
+                      <span className="text-xs text-on-surface-variant">
                         Sugerida: {getEstimatedVaccineDate(v.ageGroup)}
                       </span>
                     )}
@@ -766,7 +772,6 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
                           : 'bg-surface-container text-on-surface-variant hover:bg-secondary hover:text-white'
                       }`}
                     >
-                      <span>🔔</span>
                       <span>{activeReminder ? 'Modificar Alarma' : 'Poner Alarma'}</span>
                     </button>
                   </div>
@@ -784,7 +789,7 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
               <div>
                 <h3 className="font-display font-bold text-lg text-on-surface flex items-center gap-2">
-                  <span>🍼</span> Guía de Cuidados del Bebé Nacido (0 a 12 meses)
+                  Guía de Cuidados del Bebé Nacido (0 a 12 meses)
                 </h3>
                 <p className="text-xs text-on-surface-variant mt-0.5">
                   Protocolos clínicos esenciales para el cordón umbilical, lactancia, sueño seguro, higiene y signos de alerta.
@@ -797,7 +802,6 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
                 onClick={openNextControlReminderModal}
                 className="btn-primary !py-2 !px-3.5 text-xs font-semibold flex items-center gap-1.5 bg-secondary hover:bg-secondary/90 self-start sm:self-auto shadow-cloud-sm"
               >
-                <span>⏰</span>
                 <span>Programar Alarma Médica</span>
               </button>
             </div>
@@ -830,12 +834,12 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className="pill-chip bg-secondary-container/40 text-secondary text-[10px] font-bold uppercase tracking-wider">
+                        <span className="pill-chip bg-secondary-container/40 text-secondary text-xs font-bold">
                           {guide.category}
                         </span>
                         {activeCareReminder && (
-                          <span className="text-[10px] font-bold text-secondary bg-secondary-container/30 px-2 py-0.5 rounded-full flex items-center gap-1">
-                            <span>⏰</span> Recordatorio Activo
+                          <span className="text-xs font-bold text-secondary bg-secondary-container/30 px-2 py-0.5 rounded-full flex items-center gap-1">
+                            Recordatorio Activo
                           </span>
                         )}
                       </div>
@@ -852,11 +856,11 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
                       </p>
 
                       <div className="space-y-1.5 mb-3 bg-surface-container/20 p-3 rounded-xl border border-surface-container/40">
-                        <span className="font-bold text-[11px] text-on-surface block mb-1">
+                        <span className="font-bold text-xs text-on-surface block mb-1">
                           Puntos Clave del Pediatra:
                         </span>
                         {guide.keyPoints.map((point, pIdx) => (
-                          <p key={pIdx} className="text-[11px] text-on-surface-variant flex items-start gap-1.5 leading-snug">
+                          <p key={pIdx} className="text-xs text-on-surface-variant flex items-start gap-1.5 leading-snug">
                             <span className="text-secondary font-bold">•</span>
                             <span>{point}</span>
                           </p>
@@ -864,8 +868,8 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
                       </div>
 
                       {guide.warning && (
-                        <div className="p-3 rounded-xl bg-error-container/15 border border-error/25 text-[11px] text-error flex items-start gap-2">
-                          <span className="shrink-0 text-sm">⚠️</span>
+                        <div className="p-3 rounded-xl bg-error-container/15 border border-error/25 text-xs text-error flex items-start gap-2">
+                          <ModuleIcon name="alert" className="w-4 h-4 shrink-0" />
                           <span className="leading-snug">
                             <strong>Alerta:</strong> {guide.warning}
                           </span>
@@ -875,7 +879,7 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
 
                     {/* Botón de Recordatorio para este cuidado */}
                     <div className="pt-3 border-t border-surface-container flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-on-surface-variant">
+                      <span className="text-xs text-on-surface-variant">
                         Sugerido: {guide.quickReminder.suggestedTime} hrs
                       </span>
                       <button
@@ -883,7 +887,6 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
                         onClick={() => openCareReminderModal(guide)}
                         className="btn-primary !py-2 !px-3.5 text-xs font-semibold flex items-center gap-1.5 bg-secondary hover:bg-secondary/90 shadow-cloud-sm"
                       >
-                        <span>🔔</span>
                         <span>{activeCareReminder ? 'Modificar Alarma' : 'Poner Alarma'}</span>
                       </button>
                     </div>
@@ -901,7 +904,7 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-surface-container">
             <div>
               <h3 className="font-display font-bold text-base text-on-surface flex items-center gap-2">
-                <span>🧠</span> Escala Abreviada de Desarrollo Psicomotor (EAD)
+                Escala Abreviada de Desarrollo Psicomotor (EAD)
               </h3>
               <p className="text-xs text-on-surface-variant">
                 Marca los logros evolutivos de tu pequeño en motricidad, lenguaje y socialización.
@@ -941,25 +944,25 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-display font-bold text-sm text-on-surface">{m.title}</span>
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container">
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container">
                         {m.ageRange}
                       </span>
                     </div>
-                    <p className="text-[11px] text-on-surface-variant mt-0.5 leading-snug">
+                    <p className="text-xs text-on-surface-variant mt-0.5 leading-snug">
                       {m.description}
                     </p>
-                    <span className="text-[10px] text-primary font-bold mt-1 inline-block">
+                    <span className="text-xs text-primary font-bold mt-1 inline-block">
                       Área: {m.area}
                     </span>
                   </div>
                 </div>
 
-                <span className={`pill-chip !py-0.5 !px-2.5 text-[10px] shrink-0 font-bold ${
+                <span className={`pill-chip !py-0.5 !px-2.5 text-xs shrink-0 font-bold ${
                   m.completed
                     ? 'bg-primary text-white'
                     : 'bg-surface-container text-on-surface-variant'
                 }`}>
-                  {m.completed ? 'Logrado ✓' : 'En progreso'}
+                  {m.completed ? 'Logrado' : 'En progreso'}
                 </span>
               </div>
             ))}
@@ -973,7 +976,7 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-surface-container">
             <div>
               <h3 className="font-display font-bold text-base text-on-surface flex items-center gap-2">
-                <span>📋</span> Datos Registrados del Nacimiento
+                Datos Registrados del Nacimiento
               </h3>
               <p className="text-xs text-on-surface-variant">
                 Información del parto y medidas iniciales tomadas por el equipo de neonatología.
@@ -984,50 +987,50 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
               onClick={() => setShowBirthModal(true)}
               className="btn-secondary !py-2 !px-3.5 text-xs font-semibold self-start sm:self-auto shadow-cloud-sm"
             >
-              ✏️ Editar Ficha de Parto
+              Editar Ficha de Parto
             </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div className="p-3.5 rounded-xl bg-surface-container/30 border border-surface-container/50">
-              <span className="text-on-surface-variant block text-[11px]">Fecha de Nacimiento:</span>
+              <span className="text-on-surface-variant block text-xs">Fecha de Nacimiento:</span>
               <strong className="text-sm font-bold text-on-surface">
                 {birthDateObj.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })}
               </strong>
             </div>
 
             <div className="p-3.5 rounded-xl bg-surface-container/30 border border-surface-container/50">
-              <span className="text-on-surface-variant block text-[11px]">Hora de Nacimiento:</span>
+              <span className="text-on-surface-variant block text-xs">Hora de Nacimiento:</span>
               <strong className="text-sm font-bold text-on-surface">{baby?.birthTime || 'No registrada'}</strong>
             </div>
 
             <div className="p-3.5 rounded-xl bg-surface-container/30 border border-surface-container/50">
-              <span className="text-on-surface-variant block text-[11px]">Peso al Nacer:</span>
+              <span className="text-on-surface-variant block text-xs">Peso al Nacer:</span>
               <strong className="text-sm font-bold text-secondary">{baby?.birthWeightG ? `${baby.birthWeightG} g` : 'No registrado'}</strong>
             </div>
 
             <div className="p-3.5 rounded-xl bg-surface-container/30 border border-surface-container/50">
-              <span className="text-on-surface-variant block text-[11px]">Talla al Nacer:</span>
+              <span className="text-on-surface-variant block text-xs">Talla al Nacer:</span>
               <strong className="text-sm font-bold text-primary">{baby?.birthLengthCm ? `${baby.birthLengthCm} cm` : 'No registrada'}</strong>
             </div>
 
             <div className="p-3.5 rounded-xl bg-surface-container/30 border border-surface-container/50">
-              <span className="text-on-surface-variant block text-[11px]">Perímetro Cefálico:</span>
+              <span className="text-on-surface-variant block text-xs">Perímetro Cefálico:</span>
               <strong className="text-sm font-bold text-tertiary">{baby?.birthHeadCircCm ? `${baby.birthHeadCircCm} cm` : 'No registrado'}</strong>
             </div>
 
             <div className="p-3.5 rounded-xl bg-surface-container/30 border border-surface-container/50">
-              <span className="text-on-surface-variant block text-[11px]">Tipo de Parto:</span>
+              <span className="text-on-surface-variant block text-xs">Tipo de Parto:</span>
               <strong className="text-sm font-bold text-on-surface capitalize">{baby?.deliveryType || 'Vaginal'}</strong>
             </div>
 
             <div className="p-3.5 rounded-xl bg-surface-container/30 border border-surface-container/50">
-              <span className="text-on-surface-variant block text-[11px]">Grupo Sanguíneo:</span>
+              <span className="text-on-surface-variant block text-xs">Grupo Sanguíneo:</span>
               <strong className="text-sm font-bold text-on-surface">{baby?.bloodType || 'No registrado'}</strong>
             </div>
 
             <div className="p-3.5 rounded-xl bg-surface-container/30 border border-surface-container/50 sm:col-span-2">
-              <span className="text-on-surface-variant block text-[11px]">Lugar / Clínica de Nacimiento:</span>
+              <span className="text-on-surface-variant block text-xs">Lugar / Clínica de Nacimiento:</span>
               <strong className="text-sm font-bold text-on-surface">{baby?.birthPlace || 'Clínica / Hospital'}</strong>
             </div>
           </div>
@@ -1040,22 +1043,22 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
           <div className="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-secondary/20 max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-surface-container mb-4">
               <h3 className="font-display font-bold text-base sm:text-lg text-on-surface flex items-center gap-2">
-                <span>⏰</span>
                 <span>Programar Recordatorio del Bebé</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setReminderModal((m) => ({ ...m, open: false }))}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container font-bold text-sm"
+                aria-label="Cerrar recordatorio"
+                className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container"
               >
-                ✕
+                <ModuleIcon name="close" className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleSaveReminder} className="flex flex-col gap-3.5 text-xs">
               <div>
-                <label className="field-label">Título del recordatorio</label>
-                <input
+                <label htmlFor="bbc-titulo-del-recordatorio" className="field-label">Título del recordatorio</label>
+                <input id="bbc-titulo-del-recordatorio"
                   type="text"
                   required
                   className="input-field"
@@ -1066,8 +1069,8 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="field-label">Fecha del aviso</label>
-                  <input
+                  <label htmlFor="bbc-fecha-del-aviso" className="field-label">Fecha del aviso</label>
+                  <input id="bbc-fecha-del-aviso"
                     type="date"
                     required
                     className="input-field"
@@ -1076,8 +1079,8 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
                   />
                 </div>
                 <div>
-                  <label className="field-label">Hora (Alarma audible)</label>
-                  <input
+                  <label htmlFor="bbc-hora-alarma-audible" className="field-label">Hora (Alarma audible)</label>
+                  <input id="bbc-hora-alarma-audible"
                     type="time"
                     required
                     className="input-field"
@@ -1088,8 +1091,8 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
               </div>
 
               <div>
-                <label className="field-label">Frecuencia de repetición</label>
-                <select
+                <label htmlFor="bbc-frecuencia-de-repeticion" className="field-label">Frecuencia de repetición</label>
+                <select id="bbc-frecuencia-de-repeticion"
                   className="input-field"
                   value={reminderModal.repeatRule}
                   onChange={(e) => setReminderModal((m) => ({ ...m, repeatRule: e.target.value }))}
@@ -1102,8 +1105,8 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
               </div>
 
               <div>
-                <label className="field-label">Observaciones o notas</label>
-                <textarea
+                <label htmlFor="bbc-observaciones-o-notas" className="field-label">Observaciones o notas</label>
+                <textarea id="bbc-observaciones-o-notas"
                   rows={2}
                   className="input-field"
                   value={reminderModal.notes}
@@ -1112,8 +1115,7 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
                 />
               </div>
 
-              <div className="p-3 bg-secondary-container/20 rounded-xl border border-secondary/20 text-[11px] text-on-surface-variant flex items-start gap-2">
-                <span>🔔</span>
+              <div className="p-3 bg-secondary-container/20 rounded-xl border border-secondary/20 text-xs text-on-surface-variant flex items-start gap-2">
                 <span>
                   Esta alarma se activará incluso si estás navegando en otra pestaña o fuera de la aplicación.
                 </span>
@@ -1132,7 +1134,7 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
                   disabled={savingReminder}
                   className="btn-primary flex-1 !py-3 font-semibold text-xs bg-secondary hover:bg-secondary/90 shadow-cloud-sm flex items-center justify-center gap-1.5"
                 >
-                  <span>{savingReminder ? 'Guardando...' : '🔔 Activar Alarma'}</span>
+                  <span>{savingReminder ? 'Guardando...' : 'Activar Alarma'}</span>
                 </button>
               </div>
             </form>
@@ -1146,23 +1148,23 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
           <div className="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-secondary/20 max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-surface-container mb-4">
               <h3 className="font-display font-bold text-base sm:text-lg text-on-surface flex items-center gap-2">
-                <span>🩺</span>
                 <span>Nuevo Control Pediátrico</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setShowControlModal(false)}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container font-bold text-sm"
+                aria-label="Cerrar control pediátrico"
+                className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container"
               >
-                ✕
+                <ModuleIcon name="close" className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleAddControl} className="flex flex-col gap-3 text-xs">
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="field-label">Fecha del control</label>
-                  <input
+                  <label htmlFor="bbc-fecha-del-control" className="field-label">Fecha del control</label>
+                  <input id="bbc-fecha-del-control"
                     type="date"
                     required
                     className="input-field"
@@ -1171,8 +1173,8 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
                   />
                 </div>
                 <div>
-                  <label className="field-label">Edad (en meses)</label>
-                  <input
+                  <label htmlFor="bbc-edad-en-meses" className="field-label">Edad (en meses)</label>
+                  <input id="bbc-edad-en-meses"
                     type="number"
                     step="0.5"
                     min="0"
@@ -1186,8 +1188,8 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
 
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="field-label">Peso (kg)</label>
-                  <input
+                  <label htmlFor="bbc-peso-kg" className="field-label">Peso (kg)</label>
+                  <input id="bbc-peso-kg"
                     type="number"
                     step="0.01"
                     min="1"
@@ -1200,8 +1202,8 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
                   />
                 </div>
                 <div>
-                  <label className="field-label">Talla (cm)</label>
-                  <input
+                  <label htmlFor="bbc-talla-cm" className="field-label">Talla (cm)</label>
+                  <input id="bbc-talla-cm"
                     type="number"
                     step="0.1"
                     min="30"
@@ -1214,8 +1216,8 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
                   />
                 </div>
                 <div>
-                  <label className="field-label">PC (cm)</label>
-                  <input
+                  <label htmlFor="bbc-pc-cm" className="field-label">PC (cm)</label>
+                  <input id="bbc-pc-cm"
                     type="number"
                     step="0.1"
                     min="25"
@@ -1230,8 +1232,8 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
               </div>
 
               <div>
-                <label className="field-label">Médico o Pediatra</label>
-                <input
+                <label htmlFor="bbc-medico-o-pediatra" className="field-label">Médico o Pediatra</label>
+                <input id="bbc-medico-o-pediatra"
                   type="text"
                   placeholder="Dr(a). Nombre"
                   className="input-field"
@@ -1241,8 +1243,8 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
               </div>
 
               <div>
-                <label className="field-label">Notas u observaciones médicas</label>
-                <textarea
+                <label htmlFor="bbc-notas-u-observaciones-medica" className="field-label">Notas u observaciones médicas</label>
+                <textarea id="bbc-notas-u-observaciones-medica"
                   rows="2"
                   placeholder="Recomendaciones de lactancia, vacunas, etc."
                   className="input-field"
@@ -1261,14 +1263,14 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
                     className="w-4 h-4 accent-secondary rounded"
                   />
                   <span className="font-bold text-xs text-on-surface">
-                    ⏰ Programar alarma para el próximo control
+                    Programar alarma para el próximo control
                   </span>
                 </label>
                 {controlForm.scheduleNext && (
                   <div className="grid grid-cols-2 gap-2 pt-1">
                     <div>
-                      <label className="field-label">Fecha próxima cita</label>
-                      <input
+                      <label htmlFor="bbc-fecha-proxima-cita" className="field-label">Fecha próxima cita</label>
+                      <input id="bbc-fecha-proxima-cita"
                         type="date"
                         required={controlForm.scheduleNext}
                         className="input-field"
@@ -1277,8 +1279,8 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
                       />
                     </div>
                     <div>
-                      <label className="field-label">Hora</label>
-                      <input
+                      <label htmlFor="bbc-hora" className="field-label">Hora</label>
+                      <input id="bbc-hora"
                         type="time"
                         className="input-field"
                         value={controlForm.nextTime}
@@ -1316,23 +1318,23 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
           <div className="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-secondary/20 max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-surface-container mb-4">
               <h3 className="font-display font-bold text-base sm:text-lg text-on-surface flex items-center gap-2">
-                <span>📋</span>
                 <span>Ficha de Nacimiento del Bebé</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setShowBirthModal(false)}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container font-bold text-sm"
+                aria-label="Cerrar ficha de parto"
+                className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container"
               >
-                ✕
+                <ModuleIcon name="close" className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleSaveBirth} className="flex flex-col gap-3 text-xs">
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="field-label">Fecha de Nacimiento</label>
-                  <input
+                  <label htmlFor="bbc-fecha-de-nacimiento" className="field-label">Fecha de Nacimiento</label>
+                  <input id="bbc-fecha-de-nacimiento"
                     type="date"
                     required
                     className="input-field"
@@ -1341,8 +1343,8 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
                   />
                 </div>
                 <div>
-                  <label className="field-label">Hora de Nacimiento</label>
-                  <input
+                  <label htmlFor="bbc-hora-de-nacimiento" className="field-label">Hora de Nacimiento</label>
+                  <input id="bbc-hora-de-nacimiento"
                     type="time"
                     className="input-field"
                     value={birthForm.birthTime}
@@ -1353,8 +1355,8 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
 
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="field-label">Peso al nacer (g)</label>
-                  <input
+                  <label htmlFor="bbc-peso-al-nacer-g" className="field-label">Peso al nacer (g)</label>
+                  <input id="bbc-peso-al-nacer-g"
                     type="number"
                     min="500"
                     max="7000"
@@ -1366,8 +1368,8 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
                   />
                 </div>
                 <div>
-                  <label className="field-label">Talla (cm)</label>
-                  <input
+                  <label htmlFor="bbc-talla-cm-2" className="field-label">Talla (cm)</label>
+                  <input id="bbc-talla-cm-2"
                     type="number"
                     step="0.5"
                     min="25"
@@ -1380,8 +1382,8 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
                   />
                 </div>
                 <div>
-                  <label className="field-label">PC (cm)</label>
-                  <input
+                  <label htmlFor="bbc-pc-cm-2" className="field-label">PC (cm)</label>
+                  <input id="bbc-pc-cm-2"
                     type="number"
                     step="0.5"
                     min="20"
@@ -1397,8 +1399,8 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="field-label">Tipo de Parto</label>
-                  <select
+                  <label htmlFor="bbc-tipo-de-parto" className="field-label">Tipo de Parto</label>
+                  <select id="bbc-tipo-de-parto"
                     className="input-field"
                     value={birthForm.deliveryType}
                     onChange={(e) => setBirthForm({ ...birthForm, deliveryType: e.target.value })}
@@ -1408,8 +1410,8 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
                   </select>
                 </div>
                 <div>
-                  <label className="field-label">Grupo Sanguíneo</label>
-                  <select
+                  <label htmlFor="bbc-grupo-sanguineo" className="field-label">Grupo Sanguíneo</label>
+                  <select id="bbc-grupo-sanguineo"
                     className="input-field"
                     value={birthForm.bloodType}
                     onChange={(e) => setBirthForm({ ...birthForm, bloodType: e.target.value })}
@@ -1427,8 +1429,8 @@ export default function BornBabyCarnet({ baby, onUpdateBaby }) {
               </div>
 
               <div>
-                <label className="field-label">Clínica / Lugar de Nacimiento</label>
-                <input
+                <label htmlFor="bbc-clinica-lugar-de-nacimiento" className="field-label">Clínica / Lugar de Nacimiento</label>
+                <input id="bbc-clinica-lugar-de-nacimiento"
                   type="text"
                   placeholder="Ej: Clínica Materno Infantil"
                   className="input-field"

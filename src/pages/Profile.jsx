@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import AppLayout from '../components/AppLayout';
+import { ClayIcon } from '../components/ui';
 import { LoadingState } from '../components/States';
 import { useAuth } from '../context/AuthContext';
 import { useAlarm } from '../context/AlarmContext';
@@ -53,7 +54,7 @@ export default function Profile() {
     return (
       <AppLayout>
         <header className="mb-6">
-          <h1 className="font-display text-2xl font-semibold">Mi perfil</h1>
+          <h1 className="page-title">Mi perfil</h1>
           <p className="font-body text-xs text-on-surface-variant mt-0.5">
             Sesión de acompañamiento vinculada por código QR.
           </p>
@@ -63,7 +64,7 @@ export default function Profile() {
           <div className="w-24 h-24 rounded-full bg-secondary-container text-on-secondary-container flex items-center justify-center mb-4 border-4 border-white shadow-cloud">
             <ModuleIcon name={isPartnerLink ? 'user' : 'family'} className="w-10 h-10" />
           </div>
-          <h2 className="font-display text-xl font-bold text-on-surface">
+          <h2 className="font-display text-xl font-semibold text-on-surface">
             {user.firstName}
           </h2>
           <span className="inline-flex mt-1 px-3 py-1 rounded-full text-xs font-semibold bg-primary-container text-on-primary-container">
@@ -80,7 +81,7 @@ export default function Profile() {
                 ? 'Acceso colaborativo para ver y subir fotos al Álbum, redactar en el Diario y ver el Desarrollo.'
                 : 'Acceso de solo lectura para disfrutar de fotos del Álbum, cuenta regresiva y desarrollo del bebé.'}
             </p>
-            <p className="text-[11px] text-outline mt-1">
+            <p className="text-xs text-on-surface-variant mt-1">
               * La administración de la cuenta y los datos médicos confidenciales son gestionados exclusivamente por la mamá.
             </p>
           </div>
@@ -144,32 +145,37 @@ export default function Profile() {
           <span className="hidden absolute inset-0 items-center justify-center bg-white font-display text-[32px] font-semibold text-primary" aria-hidden="true">{initial}</span>
           <input type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.heic,.heif" className="sr-only" aria-label="Cambiar foto de perfil" onChange={handleAvatar} />
         </label>
-        <h1 className="font-display text-2xl font-semibold leading-tight mt-2.5 text-on-surface">{user.firstName} {user.lastName}</h1>
-        <p className="font-body text-[13px] mt-1">
+        <h1 className="page-title leading-tight mt-2.5 text-on-surface">{user.firstName} {user.lastName}</h1>
+        <p className="font-body text-sm mt-1">
           {dashboard?.status?.week ? `Semana ${dashboard.status.week} · ` : ''}{planShort}
         </p>
         <p className="font-body text-xs mt-0.5 opacity-80 break-all">{user.email}</p>
       </section>
 
       <div className="flex flex-col gap-2 mb-5">
-        <Link to="/papa" className="flex items-center gap-3.5 rounded-[22px] bg-white px-4 py-3.5 shadow-cloud-sm text-on-surface active:scale-[0.99] transition-transform">
-          <span className="w-9 h-9 rounded-full bg-primary-container text-primary flex items-center justify-center shrink-0"><ModuleIcon name="family" className="w-5 h-5" /></span>
-          <span className="flex-1 font-body text-[15px] font-bold">Papá y familia</span>
+        <Link to="/papa" className="glass flex items-center gap-3.5 !rounded-[22px] px-4 py-3 text-on-surface active:scale-[0.99] transition-transform">
+          <ClayIcon name="family" tone="rosa" size="sm" />
+          <span className="flex-1 font-display text-base font-semibold">Papá y familia</span>
           <ChevronRight />
         </Link>
-        <Link to="/recuerdo" className="flex items-center gap-3.5 rounded-[22px] bg-white px-4 py-3.5 shadow-cloud-sm text-on-surface active:scale-[0.99] transition-transform">
-          <span className="w-9 h-9 rounded-full bg-lilac-container text-on-lilac-container flex items-center justify-center shrink-0"><ModuleIcon name="heart" className="w-5 h-5" /></span>
-          <span className="flex-1 font-body text-[15px] font-bold">Libro de recuerdos</span>
+        <Link to="/recuerdo" className="glass flex items-center gap-3.5 !rounded-[22px] px-4 py-3 text-on-surface active:scale-[0.99] transition-transform">
+          <ClayIcon name="heart" tone="lila" size="sm" />
+          <span className="flex-1 font-display text-base font-semibold">Libro de recuerdos</span>
           <ChevronRight />
         </Link>
-        <button type="button" onClick={() => setSection('privacidad')} className="flex items-center gap-3.5 rounded-[22px] bg-white px-4 py-3.5 shadow-cloud-sm text-on-surface text-left active:scale-[0.99] transition-transform">
-          <span className="w-9 h-9 rounded-full bg-secondary-container text-secondary flex items-center justify-center shrink-0"><ModuleIcon name="lock" className="w-5 h-5" /></span>
-          <span className="flex-1 font-body text-[15px] font-bold">Privacidad y seguridad</span>
+        <button type="button" onClick={() => setSection('privacidad')} className="glass flex items-center gap-3.5 !rounded-[22px] px-4 py-3 text-on-surface text-left active:scale-[0.99] transition-transform">
+          <ClayIcon name="lock" tone="aqua" size="sm" />
+          <span className="flex-1 font-display text-base font-semibold">Privacidad y seguridad</span>
           <ChevronRight />
         </button>
+        <Link to="/soporte" className="glass flex items-center gap-3.5 !rounded-[22px] px-4 py-3 text-on-surface active:scale-[0.99] transition-transform">
+          <ClayIcon name="help" tone="durazno" size="sm" />
+          <span className="flex-1 font-display text-base font-semibold">Soporte</span>
+          <ChevronRight />
+        </Link>
       </div>
 
-      <div className="flex gap-2 mb-4 overflow-x-auto pb-1 -mx-1 px-1" role="tablist" aria-label="Secciones del perfil">
+      <div className="fv-strip flex gap-2 mb-4 overflow-x-auto py-1 -mx-1 px-1" role="tablist" aria-label="Secciones del perfil">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -177,7 +183,7 @@ export default function Profile() {
             role="tab"
             aria-selected={section === t.id}
             onClick={() => setSection(t.id)}
-            className={`px-4 py-2.5 rounded-[20px] text-[13px] font-bold font-body whitespace-nowrap transition-colors shadow-cloud-sm ${section === t.id ? 'bg-primary text-on-primary' : 'bg-white text-on-surface-variant'}`}
+            className={`inline-flex items-center min-h-10 px-4 rounded-full text-sm font-semibold font-body whitespace-nowrap transition-colors ${section === t.id ? 'grad-primary shadow-cloud-sm' : 'bg-white/80 border border-white text-on-surface'}`}
           >
             {t.label}
           </button>
@@ -226,10 +232,10 @@ function EditProfileForm({ user, refreshUser }) {
   return (
     <form onSubmit={save} className="card flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3">
-        <div><label className="field-label">Nombre</label><input className="input-field" value={firstName} onChange={(e) => setFirstName(e.target.value)} /></div>
-        <div><label className="field-label">Apellidos</label><input className="input-field" value={lastName} onChange={(e) => setLastName(e.target.value)} /></div>
+        <div><label htmlFor="prf-nombre" className="field-label">Nombre</label><input id="prf-nombre" className="input-field" value={firstName} onChange={(e) => setFirstName(e.target.value)} /></div>
+        <div><label htmlFor="prf-apellidos" className="field-label">Apellidos</label><input id="prf-apellidos" className="input-field" value={lastName} onChange={(e) => setLastName(e.target.value)} /></div>
       </div>
-      <div><label className="field-label">Teléfono</label><input className="input-field" value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
+      <div><label htmlFor="prf-telefono" className="field-label">Teléfono</label><input id="prf-telefono" className="input-field" value={phone} onChange={(e) => setPhone(e.target.value)} /></div>
       <button type="submit" disabled={saving} className="btn-primary">{saving ? 'Guardando...' : saved ? 'Guardado' : 'Guardar cambios'}</button>
     </form>
   );
@@ -275,9 +281,9 @@ function PrivacySection({ logout, navigate }) {
     <div className="flex flex-col gap-4">
       <form onSubmit={changePassword} className="card flex flex-col gap-4">
         <h3 className="font-display text-lg font-semibold">Cambiar contraseña</h3>
-        <div><label className="field-label">Contraseña actual</label><input type="password" required className="input-field" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} /></div>
-        <div><label className="field-label">Nueva contraseña</label><input type="password" required className="input-field" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} /></div>
-        {msg && <p className="font-body text-sm text-on-surface-variant">{msg}</p>}
+        <div><label htmlFor="prf-contrasena-actual" className="field-label">Contraseña actual</label><input id="prf-contrasena-actual" type="password" required className="input-field" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} /></div>
+        <div><label htmlFor="prf-nueva-contrasena" className="field-label">Nueva contraseña</label><input id="prf-nueva-contrasena" type="password" required className="input-field" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} /></div>
+        {msg && <p className="font-body text-sm text-on-surface-variant" role="status">{msg}</p>}
         <button type="submit" className="btn-secondary">Actualizar contraseña</button>
       </form>
 
@@ -307,10 +313,10 @@ function PrivacySection({ logout, navigate }) {
         ) : (
           <div className="flex flex-col gap-3">
             <div>
-              <label className="field-label">Confirma con tu contraseña</label>
-              <input type="password" autoComplete="current-password" className="input-field" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} />
+              <label htmlFor="prf-confirma-con-tu-contrasena" className="field-label">Confirma con tu contraseña</label>
+              <input id="prf-confirma-con-tu-contrasena" type="password" autoComplete="current-password" className="input-field" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} />
             </div>
-            {deleteError && <p className="font-body text-sm text-error">{deleteError}</p>}
+            {deleteError && <p className="font-body text-sm text-error" role="alert">{deleteError}</p>}
             <div className="flex gap-2">
               <button onClick={deleteAccount} className="btn-primary bg-error">Sí, eliminar todo</button>
               <button onClick={() => { setConfirmDelete(false); setDeletePassword(''); setDeleteError(''); }} className="btn-secondary">Cancelar</button>
@@ -376,7 +382,7 @@ function AlarmSettingsSection() {
       <div className="card flex flex-col gap-5">
         <h3 className="font-display text-lg font-semibold">Configuración de Audio y Notificaciones</h3>
 
-        <label className="flex items-center justify-between p-4 rounded-xl bg-surface-container cursor-pointer">
+        <label className="flex items-center justify-between gap-3 p-4 rounded-[22px] bg-white/70 border border-white cursor-pointer">
           <div>
             <span className="font-body font-semibold text-base text-on-surface block">Reproducir Alarma Sonora</span>
             <span className="font-body text-xs text-on-surface-variant">
@@ -393,7 +399,7 @@ function AlarmSettingsSection() {
 
         {/* Selección de Melodía */}
         <div>
-          <label className="field-label">Tono de Alarma</label>
+          <p className="field-label">Tono de Alarma</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
             {tones.map((t) => (
               <div
@@ -402,10 +408,10 @@ function AlarmSettingsSection() {
                   updatePrefs({ selectedTone: t.id });
                   testSound(t.id);
                 }}
-                className={`p-4 rounded-xl cursor-pointer transition-all border flex items-center justify-between ${
+                className={`p-4 rounded-[22px] cursor-pointer transition-colors border flex items-center justify-between gap-3 ${
                   prefs.selectedTone === t.id
                     ? 'border-primary bg-primary-container/30 ring-2 ring-primary/40'
-                    : 'border-surface-container bg-surface-low hover:bg-surface-container'
+                    : 'border-white bg-white/70 hover:bg-white'
                 }`}
               >
                 <div>
@@ -418,8 +424,9 @@ function AlarmSettingsSection() {
                     e.stopPropagation();
                     testSound(t.id);
                   }}
-                  className="w-8 h-8 rounded-full bg-white shadow-sm flex items-center justify-center text-xs hover:bg-primary hover:text-white transition-colors"
+                  className="w-10 h-10 shrink-0 rounded-full bg-white shadow-cloud-sm flex items-center justify-center hover:bg-primary hover:text-on-primary transition-colors"
                   title="Escuchar tono"
+                  aria-label={`Escuchar tono ${t.name}`}
                 >
                   <ModuleIcon name="bell" className="w-4 h-4" />
                 </button>
@@ -431,10 +438,11 @@ function AlarmSettingsSection() {
         {/* Volumen */}
         <div>
           <div className="flex justify-between items-center mb-2">
-            <label className="field-label !mb-0">Volumen del Sonido</label>
+            <label htmlFor="prf-volumen" className="field-label !mb-0">Volumen del Sonido</label>
             <span className="font-body text-sm font-semibold text-primary">{Math.round(prefs.volume * 100)}%</span>
           </div>
           <input
+            id="prf-volumen"
             type="range"
             min="0.1"
             max="1.0"
@@ -447,8 +455,8 @@ function AlarmSettingsSection() {
 
         {/* Anticipación */}
         <div>
-          <label className="field-label">Aviso Previo</label>
-          <select
+          <label htmlFor="prf-aviso-previo" className="field-label">Aviso Previo</label>
+          <select id="prf-aviso-previo"
             value={prefs.advanceNoticeMinutes}
             onChange={(e) => updatePrefs({ advanceNoticeMinutes: parseInt(e.target.value, 10) })}
             className="input-field mt-1"
@@ -461,7 +469,7 @@ function AlarmSettingsSection() {
         </div>
 
         {/* Notificaciones del Navegador y Segundo Plano */}
-        <div className="p-4 rounded-xl bg-surface-low border border-surface-container flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="p-4 rounded-[22px] bg-white/70 border border-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <p className="font-body font-semibold text-sm text-on-surface">Notificaciones del Sistema y Segundo Plano (Push)</p>
             <p className="font-body text-xs text-on-surface-variant mt-0.5">
@@ -531,10 +539,10 @@ function SubscriptionSection({ user, onOpenModal }) {
     <div className="card space-y-6 p-6 animate-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-outline-variant/30">
         <div>
-          <span className="text-xs uppercase font-bold text-primary tracking-wider">
+          <span className="text-xs font-bold text-primary">
             Gestión de Suscripción
           </span>
-          <h3 className="font-display text-xl font-bold text-on-surface mt-0.5">
+          <h3 className="font-display text-xl font-semibold text-on-surface mt-0.5">
             Estado de tu Plan Mi Bebé
           </h3>
           <p className="font-body text-xs text-on-surface-variant mt-1">
@@ -564,10 +572,10 @@ function SubscriptionSection({ user, onOpenModal }) {
       <div className="p-5 rounded-2xl bg-surface-container/50 border border-outline-variant/30 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <span className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">
+            <span className="text-xs font-bold text-on-surface-variant">
               Tu Plan Actual
             </span>
-            <h4 className="font-display text-lg font-bold text-on-surface mt-0.5">
+            <h4 className="font-display text-lg font-semibold text-on-surface mt-0.5">
               {planName}
             </h4>
           </div>
@@ -595,7 +603,7 @@ function SubscriptionSection({ user, onOpenModal }) {
 
         {/* Modulos incluidos en el plan */}
         <div className="pt-2">
-          <span className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider block mb-2">
+          <span className="text-xs font-bold text-on-surface-variant block mb-2">
             Modulos de tu plan
           </span>
           <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -613,9 +621,9 @@ function SubscriptionSection({ user, onOpenModal }) {
                   </span>
                   <span className="flex-1 font-semibold">{m.label}</span>
                   {m.isNew && (
-                    <span className="px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase bg-lilac-container text-on-surface">Nuevo</span>
+                    <span className="px-1.5 py-0.5 rounded-full text-xs font-bold bg-lilac-container text-on-surface">Nuevo</span>
                   )}
-                  <span className={`text-[10px] font-bold ${active ? 'text-secondary' : 'text-on-surface-variant'}`}>
+                  <span className={`text-xs font-bold ${active ? 'text-secondary' : 'text-on-surface-variant'}`}>
                     {active ? 'Activo' : 'Bloqueado'}
                   </span>
                 </li>
@@ -627,7 +635,7 @@ function SubscriptionSection({ user, onOpenModal }) {
         {/* Detalles de fecha de vencimiento y alerta */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs font-body">
           <div className="p-3 bg-white rounded-xl border border-outline-variant/20">
-            <span className="text-[11px] text-on-surface-variant block font-semibold">
+            <span className="text-xs text-on-surface-variant block font-semibold">
               Fecha de Vencimiento:
             </span>
             <span className="text-sm font-bold text-on-surface mt-0.5 block">
@@ -646,7 +654,7 @@ function SubscriptionSection({ user, onOpenModal }) {
           </div>
 
           <div className="p-3 bg-white rounded-xl border border-outline-variant/20">
-            <span className="text-[11px] text-on-surface-variant block font-semibold">
+            <span className="text-xs text-on-surface-variant block font-semibold">
               Alerta Preventiva al Correo:
             </span>
             <span className="text-xs font-medium text-on-surface mt-0.5 block">
@@ -662,7 +670,7 @@ function SubscriptionSection({ user, onOpenModal }) {
           <ModuleIcon name="bell" className="w-4 h-4" />
           <span>Aviso automático a tu correo electrónico</span>
         </div>
-        <p className="leading-relaxed text-[11.5px] text-amber-900">
+        <p className="leading-relaxed text-xs text-amber-900">
           Para que nunca te preocupes por perder el acceso a los registros médicos de tu bebé, ecografías o notas íntimas, nuestro sistema revisa automáticamente tu cuenta y te envía una alerta <strong>1 semana antes</strong> para que renueves cómodamente por Nequi o Daviplata.
         </p>
 

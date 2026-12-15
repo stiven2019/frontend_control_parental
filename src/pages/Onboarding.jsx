@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
-import ModuleIcon from '../components/ModuleIcons';
+import { ClayIcon } from '../components/ui';
 
 const STEPS = ['Mamá', 'Bebé', 'Papá', 'Embarazo'];
 
@@ -43,13 +43,16 @@ export default function Onboarding() {
   };
 
   return (
-    <div className="auth-shell min-h-screen bg-surface flex flex-col px-6 py-10">
-      <div className="w-full max-w-sm mx-auto flex-1 flex flex-col">
+    <div className="auth-shell min-h-screen flex flex-col justify-center px-6 py-10">
+      <div className="w-full max-w-sm mx-auto glass p-6 sm:p-8 flex flex-col">
         {/* Indicador de pasos */}
-        <div className="flex items-center gap-2 mb-8">
-          {STEPS.map((label, i) => (
-            <div key={label} className={`h-1.5 flex-1 rounded-full ${i <= step ? 'bg-primary' : 'bg-surface-highest'}`} />
-          ))}
+        <div className="mb-8">
+          <p className="font-body text-sm text-on-surface-variant mb-2" aria-live="polite">Paso {step + 1} de {STEPS.length}: {STEPS[step]}</p>
+          <div className="flex items-center gap-2" aria-hidden="true">
+            {STEPS.map((label, i) => (
+              <div key={label} className={`h-2 rounded-full transition-all ${i === step ? 'flex-[2] grad-primary' : i < step ? 'flex-1 bg-primary' : 'flex-1 bg-white border border-outline-variant'}`} />
+            ))}
+          </div>
         </div>
 
         {step === 0 && (
@@ -64,12 +67,12 @@ export default function Onboarding() {
           <StepBlock title="Ahora conozcamos al pequeño protagonista" icon="baby">
             <div className="flex flex-col gap-4">
               <div>
-                <label className="field-label">Nombre provisional del bebé (opcional)</label>
-                <input className="input-field" value={babyName} onChange={(e) => setBabyName(e.target.value)} placeholder="Ej. Frijolito" />
+                <label className="field-label" htmlFor="onb-baby-name">Nombre provisional del bebé (opcional)</label>
+                <input id="onb-baby-name" className="input-field" value={babyName} onChange={(e) => setBabyName(e.target.value)} placeholder="Ej. Frijolito" />
               </div>
               <div>
-                <label className="field-label">Sexo (si ya se conoce)</label>
-                <select className="input-field" value={babySex} onChange={(e) => setBabySex(e.target.value)}>
+                <label className="field-label" htmlFor="onb-baby-sex">Sexo (si ya se conoce)</label>
+                <select id="onb-baby-sex" className="input-field" value={babySex} onChange={(e) => setBabySex(e.target.value)}>
                   <option value="desconocido">Aún no lo sabemos</option>
                   <option value="nina">Niña</option>
                   <option value="nino">Niño</option>
@@ -82,8 +85,8 @@ export default function Onboarding() {
 
         {step === 2 && (
           <StepBlock title="También queremos conocer a papá" icon="user">
-            <label className="field-label">Nombre del papá (opcional)</label>
-            <input className="input-field" value={partnerName} onChange={(e) => setPartnerName(e.target.value)} placeholder="Nombre" />
+            <label className="field-label" htmlFor="onb-partner">Nombre del papá (opcional)</label>
+            <input id="onb-partner" className="input-field" value={partnerName} onChange={(e) => setPartnerName(e.target.value)} placeholder="Nombre" />
           </StepBlock>
         )}
 
@@ -91,12 +94,12 @@ export default function Onboarding() {
           <StepBlock title="Cuéntanos sobre tu embarazo" icon="calendar">
             <div className="flex flex-col gap-4">
               <div>
-                <label className="field-label">Fecha de última menstruación (FUM)</label>
-                <input type="date" required className="input-field" value={lmp} onChange={(e) => setLmp(e.target.value)} />
+                <label className="field-label" htmlFor="onb-lmp">Fecha de última menstruación (FUM)</label>
+                <input id="onb-lmp" type="date" required className="input-field" value={lmp} onChange={(e) => setLmp(e.target.value)} />
               </div>
               <div>
-                <label className="field-label">Fecha estimada de concepción (opcional)</label>
-                <input type="date" className="input-field" value={conception} onChange={(e) => setConception(e.target.value)} />
+                <label className="field-label" htmlFor="onb-conception">Fecha estimada de concepción (opcional)</label>
+                <input id="onb-conception" type="date" className="input-field" value={conception} onChange={(e) => setConception(e.target.value)} />
               </div>
               <p className="font-body text-xs text-on-surface-variant">
                 Con esta información calcularemos tu semana actual, trimestre y fecha probable de parto.
@@ -105,7 +108,7 @@ export default function Onboarding() {
           </StepBlock>
         )}
 
-        {error && <p className="text-sm text-error font-body mt-4">{error}</p>}
+        {error && <p className="text-sm text-error font-body mt-4" role="alert">{error}</p>}
 
         <div className="flex gap-3 mt-8">
           {step > 0 && (
@@ -131,7 +134,7 @@ export default function Onboarding() {
 function StepBlock({ title, icon, children }) {
   return (
     <div className="flex-1">
-      <span className="w-14 h-14 rounded-2xl bg-primary-container text-on-primary-container flex items-center justify-center"><ModuleIcon name={icon} className="w-7 h-7" /></span>
+      <ClayIcon name={icon} tone="rosa" size="lg" />
       <h2 className="font-display text-2xl font-semibold mt-4 mb-6">{title}</h2>
       {children}
     </div>

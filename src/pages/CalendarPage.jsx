@@ -3,7 +3,7 @@ import { localDay } from '../utils/dates';
 import AppLayout from '../components/AppLayout';
 import { LoadingState, ErrorState, EmptyState } from '../components/States';
 import { api } from '../api/client';
-import ModuleIcon from '../components/ModuleIcons';
+import { ClayIcon } from '../components/ui';
 
 const STATUS_LABELS = {
   vencido: 'Evento pasado · sin respuesta',
@@ -16,19 +16,17 @@ function EventCard({ ev, showDate }) {
   const past = ev.status && ev.status !== 'pendiente';
   return (
     <div className={`card !p-4 flex items-center gap-4 ${past ? 'opacity-60' : ''}`}>
-      <span className={`w-10 h-10 rounded-2xl shrink-0 flex items-center justify-center ${past ? 'bg-surface-container text-on-surface-variant' : 'bg-primary-container text-on-primary-container'}`}>
-        <ModuleIcon name={ev.icon || 'bell'} className="w-5 h-5" />
-      </span>
+      <ClayIcon name={ev.icon || 'bell'} tone={past ? 'lila' : 'rosa'} />
       <div className="flex-1 min-w-0">
         <p className={`font-body text-sm font-semibold ${ev.status === 'completado' ? 'line-through' : ''}`}>{ev.title}</p>
         {ev.subtitle && <p className="font-body text-xs text-on-surface-variant">{ev.subtitle}</p>}
-        <p className="font-body text-[11px] text-outline mt-0.5">
+        <p className="font-body text-xs text-on-surface-variant mt-0.5">
           {CATEGORY_LABELS[ev.type] || 'Evento'}{ev.time ? ` · ${String(ev.time).slice(0, 5)}` : ''}
           {past && STATUS_LABELS[ev.status] ? ` · ${STATUS_LABELS[ev.status]}` : ''}
         </p>
       </div>
       {showDate && (
-        <span className="font-body text-xs font-semibold text-primary shrink-0">
+        <span className="shrink-0 px-3 py-1.5 rounded-full bg-primary-container text-on-primary-container font-body text-xs font-semibold">
           {localDay(ev.date).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' })}
         </span>
       )}
@@ -110,19 +108,19 @@ export default function CalendarPage() {
   return (
     <AppLayout>
       <header className="mb-6 flex items-center justify-between">
-        <h1 className="font-display text-2xl font-semibold">Mi calendario</h1>
+        <h1 className="page-title">Mi calendario</h1>
       </header>
 
       <section className="card mb-6">
         <div className="flex items-center justify-between mb-4">
-          <button onClick={() => setCursor(new Date(year, month - 1, 1))} className="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center">‹</button>
-          <span className="font-body font-semibold capitalize">{monthLabel}</span>
-          <button onClick={() => setCursor(new Date(year, month + 1, 1))} className="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center">›</button>
+          <button type="button" onClick={() => setCursor(new Date(year, month - 1, 1))} className="round-btn round-btn-sm" aria-label="Mes anterior"><Chevron dir="left" /></button>
+          <h2 className="font-display text-lg font-semibold capitalize" aria-live="polite">{monthLabel}</h2>
+          <button type="button" onClick={() => setCursor(new Date(year, month + 1, 1))} className="round-btn round-btn-sm" aria-label="Mes siguiente"><Chevron dir="right" /></button>
         </div>
 
         <div className="grid grid-cols-7 gap-1 mb-2">
           {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d) => (
-            <div key={d} className="text-center text-xs font-semibold text-on-surface-variant">{d}</div>
+            <div key={d} className="text-center text-xs font-semibold text-on-surface-variant" aria-hidden="true">{d}</div>
           ))}
         </div>
         <div className="grid grid-cols-7 gap-1">
@@ -134,15 +132,18 @@ export default function CalendarPage() {
             return (
               <button
                 key={i}
+                type="button"
                 onClick={() => setSelectedDay(isSelected ? null : key)}
-                className={`aspect-square rounded-full flex flex-col items-center justify-center text-sm relative ${
-                  isSelected ? 'bg-primary text-on-primary' : 'hover:bg-surface-container'
+                aria-pressed={isSelected}
+                aria-label={`${d} de ${monthLabel}${dayEvents.length ? `, ${dayEvents.length} evento${dayEvents.length === 1 ? '' : 's'}` : ''}`}
+                className={`aspect-square min-h-10 rounded-full flex flex-col items-center justify-center text-sm font-display font-semibold relative transition-colors ${
+                  isSelected ? 'grad-primary shadow-cloud-sm' : 'hover:bg-white/80'
                 }`}
               >
                 {d}
                 {dayEvents.length > 0 && (
                   <span className={`absolute bottom-1 w-1.5 h-1.5 rounded-full ${
-                    isSelected ? 'bg-white' : dayEvents.some((e) => e.status === 'pendiente') ? 'bg-primary' : 'bg-outline/50'
+                    isSelected ? 'bg-white' : dayEvents.some((e) => e.status === 'pendiente') ? 'bg-primary' : 'bg-outline'
                   }`} />
                 )}
               </button>
@@ -188,5 +189,13 @@ export default function CalendarPage() {
         </section>
       )}
     </AppLayout>
+  );
+}
+
+function Chevron({ dir }) {
+  return (
+    <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={dir === 'left' ? 'm15 6-6 6 6 6' : 'm9 6 6 6-6 6'} />
+    </svg>
   );
 }

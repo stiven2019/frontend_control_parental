@@ -25,6 +25,8 @@ export const MODULE_LABELS = {
   cuenta_regresiva: 'Cuenta regresiva',
   guia_desarrollo: 'Guia de desarrollo',
   cuidados: 'Cuidados',
+  alimentos: 'Alimentos',
+  soporte: 'Soporte',
   otro: 'Otros',
 };
 

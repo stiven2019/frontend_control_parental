@@ -1,15 +1,17 @@
 import { useEffect, useState, useMemo } from 'react';
 import AppLayout from '../components/AppLayout';
+import { ClayIcon } from '../components/ui';
+import ModuleIcon from '../components/ModuleIcons';
 import { LoadingState, EmptyState } from '../components/States';
 import { api, uploadFile, getFileUrl, getDirectMinioUrl } from '../api/client';
 
 const CATEGORIES = [
-  { value: 'formula_medica', label: 'Fórmula médica', icon: '💊', color: 'emerald' },
-  { value: 'resultado_examen', label: 'Resultado de examen', icon: '🔬', color: 'blue' },
-  { value: 'orden_medica', label: 'Orden médica', icon: '📋', color: 'amber' },
-  { value: 'ecografia', label: 'Ecografía', icon: '👶', color: 'pink' },
-  { value: 'certificado', label: 'Certificado', icon: '📜', color: 'purple' },
-  { value: 'otro', label: 'Otro documento', icon: '📁', color: 'slate' },
+  { value: 'formula_medica', label: 'Fórmula médica', icon: 'pill', color: 'emerald' },
+  { value: 'resultado_examen', label: 'Resultado de examen', icon: 'pulse', color: 'blue' },
+  { value: 'orden_medica', label: 'Orden médica', icon: 'carnet', color: 'amber' },
+  { value: 'ecografia', label: 'Ecografía', icon: 'baby', color: 'pink' },
+  { value: 'certificado', label: 'Certificado', icon: 'book', color: 'purple' },
+  { value: 'otro', label: 'Otro documento', icon: 'folder', color: 'slate' },
 ];
 
 const EMPTY_FORM = { name: '', category: 'otro', date: '', description: '' };
@@ -196,10 +198,10 @@ export default function Documents() {
       <header className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="font-display text-2xl sm:text-3xl font-bold text-on-surface">
-              Mis documentos médicos 📁
+            <h1 className="page-title">
+              Mis documentos médicos
             </h1>
-            <span className="pill-chip bg-primary-container text-primary font-bold text-xs">
+            <span className="pill-chip bg-primary-container text-on-primary-container">
               {items.length} {items.length === 1 ? 'guardado' : 'guardados'}
             </span>
           </div>
@@ -217,9 +219,9 @@ export default function Documents() {
               setError('');
             }
           }}
-          className="btn-primary !w-full sm:!w-auto !py-2.5 !px-5 text-sm font-semibold flex items-center justify-center gap-2 shadow-cloud-sm rounded-full active:scale-95 transition-all"
+          className="btn-primary !w-full sm:!w-auto !py-3 !px-5 !text-sm gap-2"
         >
-          <span className="text-lg leading-none">{showForm ? '✕' : '＋'}</span>
+          <ModuleIcon name={showForm ? 'close' : 'plus'} className="w-5 h-5" />
           <span>{showForm ? 'Cerrar formulario' : 'Agregar documento'}</span>
         </button>
       </header>
@@ -228,19 +230,19 @@ export default function Documents() {
       {showForm && (
         <form
           onSubmit={handleSubmit}
-          className="card mb-8 border-2 border-primary/20 bg-gradient-to-b from-white to-primary-container/10 flex flex-col gap-4 animate-fade-in shadow-cloud"
+          className="card mb-8 flex flex-col gap-4 animate-fade-in"
         >
           <div className="flex items-center justify-between pb-2 border-b border-outline-variant/30">
-            <h3 className="font-display text-lg font-bold text-on-surface flex items-center gap-2">
-              <span>📄</span> Nuevo documento médico
+            <h3 className="font-display text-lg font-semibold text-on-surface flex items-center gap-2">
+              <ModuleIcon name="folder" className="w-5 h-5 text-primary" /> Nuevo documento médico
             </h3>
             <span className="text-xs text-on-surface-variant">Formatos: PDF, JPG, PNG, WEBP</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="field-label">Nombre del documento *</label>
-              <input
+              <label htmlFor="doc-nombre-del-documento" className="field-label">Nombre del documento *</label>
+              <input id="doc-nombre-del-documento"
                 required
                 placeholder="Ej. Ecografía morfológica semana 20"
                 className="input-field"
@@ -250,11 +252,11 @@ export default function Documents() {
             </div>
 
             <div>
-              <label className="field-label">Categoría médica</label>
-              <select className="input-field bg-white" value={form.category} onChange={set('category')}>
+              <label htmlFor="doc-categoria-medica" className="field-label">Categoría médica</label>
+              <select id="doc-categoria-medica" className="input-field bg-white" value={form.category} onChange={set('category')}>
                 {CATEGORIES.map((c) => (
                   <option key={c.value} value={c.value}>
-                    {c.icon} {c.label}
+                    {c.label}
                   </option>
                 ))}
               </select>
@@ -263,8 +265,8 @@ export default function Documents() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="field-label">Fecha del documento</label>
-              <input
+              <label htmlFor="doc-fecha-del-documento" className="field-label">Fecha del documento</label>
+              <input id="doc-fecha-del-documento"
                 type="date"
                 className="input-field bg-white"
                 value={form.date}
@@ -273,8 +275,8 @@ export default function Documents() {
             </div>
 
             <div>
-              <label className="field-label">Notas o indicaciones médicas (opcional)</label>
-              <textarea
+              <label htmlFor="doc-notas-o-indicaciones-medicas" className="field-label">Notas o indicaciones médicas (opcional)</label>
+              <textarea id="doc-notas-o-indicaciones-medicas"
                 className="input-field bg-white"
                 rows={2}
                 placeholder="Ej. Resultados normales, peso del bebé 350g, repetir en 4 semanas."
@@ -298,9 +300,7 @@ export default function Documents() {
 
               {!filePreview ? (
                 <div className="flex flex-col items-center justify-center gap-2 py-3 pointer-events-none">
-                  <div className="w-12 h-12 rounded-full bg-primary-container/50 flex items-center justify-center text-2xl text-primary">
-                    ☁️
-                  </div>
+                  <ClayIcon name="cloud" tone="rosa" />
                   <div>
                     <p className="font-body text-sm font-semibold text-on-surface">
                       Haz clic aquí o arrastra tu archivo
@@ -323,8 +323,8 @@ export default function Documents() {
                       </div>
                     ) : (
                       <div className="w-16 h-16 rounded-lg bg-red-100 border border-red-200 flex flex-col items-center justify-center shrink-0 text-red-600 font-bold">
-                        <span className="text-xl">📑</span>
-                        <span className="text-[10px] uppercase tracking-wider">PDF</span>
+                        <ModuleIcon name="folder" className="w-6 h-6" />
+                        <span className="text-xs">PDF</span>
                       </div>
                     )}
                     <div className="min-w-0">
@@ -332,10 +332,10 @@ export default function Documents() {
                         {filePreview.name}
                       </p>
                       <p className="text-xs text-on-surface-variant">
-                        {filePreview.type === 'image' ? '🖼️ Imagen' : '📄 Documento PDF'} · {formatBytes(filePreview.size)}
+                        {filePreview.type === 'image' ? 'Imagen' : 'Documento PDF'} · {formatBytes(filePreview.size)}
                       </p>
-                      <span className="inline-block mt-1 text-[11px] text-primary font-medium">
-                        ✓ Archivo listo para subir
+                      <span className="inline-flex items-center gap-1 mt-1 text-xs text-primary font-medium">
+                        <ModuleIcon name="check" className="w-3.5 h-3.5" strokeWidth={2.4} /> Archivo listo para subir
                       </span>
                     </div>
                   </div>
@@ -357,8 +357,8 @@ export default function Documents() {
           </div>
 
           {error && (
-            <div className="p-3 rounded-xl bg-error-container/40 border border-error/30 text-error text-xs font-medium flex items-center gap-2">
-              <span>⚠️</span>
+            <div className="p-3 rounded-[18px] bg-error-container/60 border border-error/30 text-error text-sm font-medium flex items-center gap-2" role="alert">
+              <ModuleIcon name="alert" className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
@@ -369,7 +369,6 @@ export default function Documents() {
               disabled={saving}
               className="btn-primary !py-3 font-semibold flex items-center justify-center gap-2"
             >
-              <span>{saving ? '⏳' : '💾'}</span>
               <span>{saving ? 'Subiendo documento a la nube...' : 'Guardar documento'}</span>
             </button>
             <button
@@ -412,15 +411,16 @@ export default function Documents() {
                 <button
                   key={c.value}
                   onClick={() => setSelectedCategory(c.value)}
-                  className={`pill-chip transition-all text-xs whitespace-nowrap cursor-pointer flex items-center gap-1 ${
+                  aria-pressed={isSelected}
+                  className={`inline-flex items-center gap-1.5 min-h-10 px-4 rounded-full text-sm font-semibold whitespace-nowrap transition-colors ${
                     isSelected
-                      ? 'bg-primary text-white shadow-sm'
-                      : 'bg-surface-container text-on-surface-variant hover:bg-surface-highest'
+                      ? 'grad-primary shadow-cloud-sm'
+                      : 'bg-white/80 border border-white text-on-surface hover:bg-white'
                   }`}
                 >
-                  <span>{c.icon}</span>
+                  <ModuleIcon name={c.icon} className="w-4 h-4" />
                   <span>{c.label}</span>
-                  <span className="opacity-75 text-[10px]">({count})</span>
+                  <span className="opacity-75 text-xs">({count})</span>
                 </button>
               );
             })}
@@ -431,19 +431,22 @@ export default function Documents() {
             <input
               type="text"
               placeholder="Buscar documento..."
+              aria-label="Buscar documento"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="input-field !py-2 !text-xs !rounded-full pl-8 pr-8 bg-surface-container/70"
+              className="input-field !py-2.5 !text-sm !rounded-full !pl-9 !pr-10 !bg-white/80"
             />
-            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-outline pointer-events-none">
-              🔍
+            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none">
+              <Glyph name="search" className="w-4 h-4" />
             </span>
             {searchQuery && (
               <button
+                type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-outline hover:text-on-surface"
+                aria-label="Limpiar búsqueda"
+                className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface"
               >
-                ✕
+                <ModuleIcon name="close" className="w-4 h-4" />
               </button>
             )}
           </div>
@@ -453,7 +456,7 @@ export default function Documents() {
       {/* Estado Vacío General */}
       {items.length === 0 && !showForm && (
         <EmptyState
-          icon="📄"
+          icon="folder"
           title="Sin documentos médicos guardados"
           description="Guarda fórmulas, resultados de exámenes, ecografías y órdenes médicas en un solo lugar seguro y consúltalos cuando los necesites."
         />
@@ -461,8 +464,8 @@ export default function Documents() {
 
       {/* Estado Vacío de Búsqueda o Filtro */}
       {items.length > 0 && filteredItems.length === 0 && (
-        <div className="card text-center py-10 my-4 bg-surface-container/30 border border-outline-variant/30 rounded-2xl">
-          <span className="text-4xl block mb-2">🔍</span>
+        <div className="card text-center py-10 my-4">
+          <ClayIcon name="folder" tone="lila" size="lg" className="mx-auto mb-3" />
           <h3 className="font-display text-base font-bold text-on-surface mb-1">
             No se encontraron documentos
           </h3>
@@ -488,7 +491,7 @@ export default function Documents() {
           const type = getFileType(resolvedUrl);
           const catInfo = CATEGORIES.find((c) => c.value === d.category) || {
             label: 'Otro',
-            icon: '📁',
+            icon: 'folder',
           };
           const formattedDate = d.date
             ? new Date(`${d.date}T00:00:00`).toLocaleDateString('es-CO', {
@@ -507,13 +510,13 @@ export default function Documents() {
               <div>
                 {/* Cabecera de la tarjeta: Categoría y Fecha */}
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <span className="pill-chip bg-primary-container/40 text-on-primary-container text-[11px] font-semibold py-1 px-2.5">
-                    <span>{catInfo.icon}</span>
+                  <span className="pill-chip bg-primary-container/40 text-on-primary-container text-xs font-semibold py-1 px-2.5">
+                    <ModuleIcon name={catInfo.icon} className="w-3.5 h-3.5" />
                     <span className="truncate max-w-[130px]">{catInfo.label}</span>
                   </span>
                   {formattedDate && (
-                    <span className="text-[11px] font-medium text-on-surface-variant shrink-0">
-                      📅 {formattedDate}
+                    <span className="text-xs font-medium text-on-surface-variant shrink-0">
+                      {formattedDate}
                     </span>
                   )}
                 </div>
@@ -538,47 +541,47 @@ export default function Documents() {
                         }}
                       />
                       <div className="hidden flex-col items-center justify-center text-center p-2 text-on-surface-variant">
-                        <span className="text-3xl mb-1">🖼️</span>
-                        <span className="text-[10px]">Imagen guardada</span>
+                        <ModuleIcon name="image" className="w-8 h-8 mb-1" />
+                        <span className="text-xs">Imagen guardada</span>
                       </div>
                       {/* Overlay con indicación de Ver */}
                       <div className="absolute inset-0 bg-primary/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-[1px]">
                         <span className="bg-white/95 text-primary text-xs font-bold px-3 py-1.5 rounded-full shadow-md flex items-center gap-1.5 transform translate-y-1 group-hover:translate-y-0 transition-transform">
-                          <span>👁️</span> Visualizar imagen
+                          Visualizar imagen
                         </span>
                       </div>
                     </>
                   ) : type === 'pdf' ? (
                     <div className="w-full h-full bg-gradient-to-br from-rose-50 via-white to-red-50 p-4 flex flex-col items-center justify-center relative text-center">
-                      <span className="absolute top-2.5 right-2.5 px-2 py-0.5 text-[10px] font-bold bg-red-600 text-white rounded-md shadow-xs">
+                      <span className="absolute top-2.5 right-2.5 px-2 py-0.5 text-xs font-bold bg-red-600 text-white rounded-md shadow-xs">
                         PDF
                       </span>
-                      <div className="w-12 h-12 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center text-2xl mb-1.5 shadow-cloud-sm border border-red-200">
-                        📑
+                      <div className="w-12 h-12 rounded-full bg-red-100 text-red-700 flex items-center justify-center mb-1.5 shadow-cloud-sm border border-red-200">
+                        <ModuleIcon name="folder" className="w-6 h-6" />
                       </div>
                       <span className="text-xs font-bold text-on-surface">Documento PDF</span>
-                      <span className="text-[10px] text-on-surface-variant mt-0.5">
+                      <span className="text-xs text-on-surface-variant mt-0.5">
                         Clic para leer o previsualizar
                       </span>
 
                       {/* Overlay con indicación de Ver */}
                       <div className="absolute inset-0 bg-primary/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-[1px]">
                         <span className="bg-white/95 text-primary text-xs font-bold px-3 py-1.5 rounded-full shadow-md flex items-center gap-1.5 transform translate-y-1 group-hover:translate-y-0 transition-transform">
-                          <span>👁️</span> Visualizar PDF
+                          Visualizar PDF
                         </span>
                       </div>
                     </div>
                   ) : (
                     <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center">
-                      <span className="text-3xl mb-1">📄</span>
+                      <ModuleIcon name="folder" className="w-8 h-8 mb-1" />
                       <span className="text-xs font-semibold text-on-surface">Archivo adjunto</span>
-                      <span className="text-[10px] text-on-surface-variant">Clic para ver detalles</span>
+                      <span className="text-xs text-on-surface-variant">Clic para ver detalles</span>
                     </div>
                   )}
                 </div>
 
                 {/* Título y Descripción */}
-                <h3 className="font-display text-base font-bold text-on-surface group-hover:text-primary transition-colors line-clamp-1 mb-1">
+                <h3 className="font-display text-base font-semibold text-on-surface group-hover:text-primary transition-colors line-clamp-1 mb-1">
                   {d.name}
                 </h3>
 
@@ -598,9 +601,9 @@ export default function Documents() {
                 <button
                   type="button"
                   onClick={() => setSelectedDoc(d)}
-                  className="btn-secondary !w-auto !py-2 !px-3.5 text-xs font-semibold flex items-center gap-1.5 rounded-full"
+                  className="btn-secondary !w-auto !py-2.5 !px-4 !text-sm gap-1.5"
                 >
-                  <span>👁️</span>
+                  <Glyph name="eye" className="w-4 h-4" />
                   <span>Ver documento</span>
                 </button>
 
@@ -611,10 +614,11 @@ export default function Documents() {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-primary-container/30 transition-colors text-xs"
+                    className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-white/80 transition-colors"
                     title="Abrir archivo en pestaña nueva"
+                    aria-label={`Abrir ${d.name} en pestaña nueva`}
                   >
-                    ↗️
+                    <Glyph name="external" className="w-4 h-4" />
                   </a>
 
                   {/* Eliminar */}
@@ -622,10 +626,11 @@ export default function Documents() {
                     type="button"
                     disabled={deletingId === d.id}
                     onClick={(e) => remove(d.id, e)}
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-outline hover:text-error hover:bg-error-container/30 transition-colors text-xs"
+                    className="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-error hover:bg-white/80 transition-colors disabled:opacity-50"
                     title="Eliminar documento"
+                    aria-label={deletingId === d.id ? `Eliminando ${d.name}` : `Eliminar ${d.name}`}
                   >
-                    {deletingId === d.id ? '⏳' : '🗑️'}
+                    <Glyph name="trash" className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -651,12 +656,11 @@ export default function Documents() {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2 mb-1">
                   <span className="pill-chip bg-primary-container text-primary text-xs font-bold py-1 px-3">
-                    {CATEGORIES.find((c) => c.value === selectedDoc.category)?.icon}{' '}
+                    <ModuleIcon name={CATEGORIES.find((c) => c.value === selectedDoc.category)?.icon || 'folder'} className="w-4 h-4" />
                     {CATEGORIES.find((c) => c.value === selectedDoc.category)?.label}
                   </span>
                   {selectedDoc.date && (
                     <span className="text-xs font-semibold text-on-surface-variant bg-white px-2.5 py-1 rounded-full border border-outline-variant/30">
-                      📅{' '}
                       {new Date(`${selectedDoc.date}T00:00:00`).toLocaleDateString('es-CO', {
                         day: 'numeric',
                         month: 'long',
@@ -675,8 +679,9 @@ export default function Documents() {
                 onClick={() => setSelectedDoc(null)}
                 className="w-10 h-10 rounded-full bg-surface-container hover:bg-surface-highest text-on-surface flex items-center justify-center text-xl font-bold shrink-0 transition-transform active:scale-95"
                 title="Cerrar visor"
+                aria-label="Cerrar visor"
               >
-                ✕
+                <ModuleIcon name="close" className="w-5 h-5" />
               </button>
             </div>
 
@@ -685,11 +690,11 @@ export default function Documents() {
               <div className="flex items-center gap-2 text-xs text-on-surface-variant">
                 <span>
                   {getFileType(getFileUrl(selectedDoc.fileUrl || selectedDoc.thumbnailUrl)) === 'pdf'
-                    ? '📑 Documento PDF'
-                    : '🖼️ Imagen médica'}
+                    ? 'Documento PDF'
+                    : 'Imagen médica'}
                 </span>
                 <span>·</span>
-                <span className="text-[11px]">Guardado en tu expediente prenatal</span>
+                <span className="text-xs">Guardado en tu expediente prenatal</span>
               </div>
 
               <div className="flex items-center gap-2">
@@ -699,7 +704,7 @@ export default function Documents() {
                   rel="noopener noreferrer"
                   className="btn-primary !w-auto !py-1.5 !px-3.5 text-xs font-semibold flex items-center gap-1.5 rounded-full shadow-cloud-sm"
                 >
-                  <span>↗️</span>
+                  <Glyph name="external" className="w-4 h-4" />
                   <span>Abrir en nueva pestaña</span>
                 </a>
                 <a
@@ -719,7 +724,7 @@ export default function Documents() {
               {selectedDoc.description && (
                 <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200/80 text-on-surface text-xs sm:text-sm">
                   <p className="font-bold text-amber-900 mb-1 flex items-center gap-1.5">
-                    <span>📝</span> Notas e Indicaciones:
+                    Notas e Indicaciones:
                   </p>
                   <p className="leading-relaxed whitespace-pre-wrap">{selectedDoc.description}</p>
                 </div>
@@ -742,7 +747,7 @@ export default function Documents() {
                       </div>
                       <div className="p-3 bg-surface-container/50 rounded-xl border border-outline-variant/30 text-xs text-on-surface-variant flex flex-col sm:flex-row items-center justify-between gap-2">
                         <span>
-                          💡 Si el visor integrado de PDF no se despliega en tu dispositivo, puedes abrirlo a pantalla completa:
+                          Si el visor integrado de PDF no se despliega en tu dispositivo, puedes abrirlo a pantalla completa:
                         </span>
                         <a
                           href={docUrl}
@@ -779,7 +784,7 @@ export default function Documents() {
                 // Archivo no estándar o tipo no identificado
                 return (
                   <div className="p-8 text-center bg-surface-container/30 rounded-2xl border border-outline-variant/30 flex flex-col items-center justify-center gap-3">
-                    <span className="text-5xl">📄</span>
+                    <ClayIcon name="folder" tone="lila" size="lg" />
                     <h4 className="font-display text-base font-bold text-on-surface">
                       Documento adjunto disponible
                     </h4>
@@ -806,7 +811,7 @@ export default function Documents() {
                 onClick={() => remove(selectedDoc.id)}
                 className="btn-ghost !w-auto !py-2 !px-4 text-xs font-semibold text-error hover:bg-error-container/30 rounded-full flex items-center gap-1.5"
               >
-                <span>🗑️</span>
+                <Glyph name="trash" className="w-4 h-4" />
                 <span>Eliminar documento</span>
               </button>
 
@@ -822,5 +827,20 @@ export default function Documents() {
         </div>
       )}
     </AppLayout>
+  );
+}
+
+// Iconos de linea que no estan en ModuleIcons (solo para esta pantalla)
+const GLYPHS = {
+  search: <><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></>,
+  eye: <><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" /><circle cx="12" cy="12" r="3" /></>,
+  external: <><path d="M14 4h6v6" /><path d="M20 4 11 13" /><path d="M18 14v4.5A1.5 1.5 0 0 1 16.5 20h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10" /></>,
+  trash: <><path d="M4 7h16" /><path d="M9.5 7V4.5h5V7" /><path d="M6.5 7l.9 12.2A1.5 1.5 0 0 0 8.9 20.5h6.2a1.5 1.5 0 0 0 1.5-1.3L17.5 7" /></>,
+};
+function Glyph({ name, className = 'w-4 h-4' }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {GLYPHS[name]}
+    </svg>
   );
 }

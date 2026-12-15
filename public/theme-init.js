@@ -1,6 +1,7 @@
 // Aplica el tema guardado antes del primer pintado para evitar el parpadeo de color.
 (function () {
   var THEMES = {
+    aurora: '#dcf5f1',
     rosa: '#fff8f8',
     menta: '#f3fbf7',
     cielo: '#f5f9fe',
@@ -10,7 +11,7 @@
     arena: '#fdfaf5',
     oceano: '#f4fcfd'
   };
-  var theme = 'rosa';
+  var theme = 'aurora';
   try {
     var saved = localStorage.getItem('mibebe_theme');
     if (saved && Object.prototype.hasOwnProperty.call(THEMES, saved)) theme = saved;
