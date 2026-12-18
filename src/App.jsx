@@ -16,6 +16,7 @@ import UsageTracker from "./components/UsageTracker";
 import Welcome from "./pages/Welcome";
 import NotFound from "./pages/NotFound";
 import Login from "./pages/Login";
+import ServiceWorkerNavigation from "./components/ServiceWorkerNavigation";
 const Register = lazy(() => import("./pages/Register"));
 const Onboarding = lazy(() => import("./pages/Onboarding"));
 const GuestExplore = lazy(() => import("./pages/GuestExplore"));
@@ -59,6 +60,7 @@ export default function App() {
       <AuthProvider>
         <AlarmProvider>
           <UsageTracker />
+          <ServiceWorkerNavigation />
           <ErrorBoundary>
             <Suspense fallback={<LoadingState />}>
             <Routes>

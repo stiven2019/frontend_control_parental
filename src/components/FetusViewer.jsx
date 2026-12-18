@@ -380,8 +380,17 @@ export function FetusOrb({ week, className = '', bubbles = 6, beat = true }) {
   if (STAGES[i][0] === 'f23') i -= 1;
   const reduceMotion = typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const anim = !reduceMotion;
+  const ref = useRef(null);
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!anim || !el || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, [anim]);
   return (
-    <span className={`fv-orb ${className}`} aria-hidden="true">
+    <span ref={ref} className={`fv-orb ${visible ? '' : 'fv-paused'} ${className}`} aria-hidden="true">
       <span className="absolute inset-0 fv-anim" style={anim ? { animation: 'fv-float 6s ease-in-out infinite' } : undefined}>
         <span className="absolute inset-0 fv-anim" style={anim ? { animation: 'fv-kb 16s ease-in-out infinite' } : undefined}>
           <img src={src(i)} alt="" draggable="false" className="absolute inset-0 w-full h-full object-cover" />

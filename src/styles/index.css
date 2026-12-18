@@ -174,11 +174,13 @@ h1, h2, h3, .font-display {
 @keyframes fv-rise { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: .65; } 100% { transform: translateY(-340px); opacity: 0; } }
 @keyframes fv-beat { 0%,100% { transform: scale(1); opacity: .9; } 50% { transform: scale(1.5); opacity: .35; } }
 @keyframes fv-in { 0% { opacity: 0; transform: translateY(6px); } 100% { opacity: 1; transform: translateY(0); } }
-@keyframes fv-ring { 0%,100% { box-shadow: 0 0 0 6px rgba(255,255,255,.85), 0 14px 34px -10px rgba(184,42,140,.45); } 50% { box-shadow: 0 0 0 10px rgba(255,255,255,.6), 0 18px 40px -10px rgba(184,42,140,.55); } }
 .fv-strip { scrollbar-width: none; }
 .fv-strip::-webkit-scrollbar { display: none; }
 .fv-orb { position: relative; display: block; border-radius: 9999px; overflow: hidden; aspect-ratio: 1; isolation: isolate;
-  background: radial-gradient(circle at 50% 40%, #1d5b82, #0c2a40); animation: fv-ring 4s ease-in-out infinite; }
+  background: radial-gradient(circle at 50% 40%, #1d5b82, #0c2a40);
+  box-shadow: 0 0 0 8px rgba(255,255,255,.75), 0 16px 36px -10px rgba(184,42,140,.5); }
+/* Fuera de la pantalla las animaciones del bebe se detienen */
+.fv-paused .fv-anim { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) {
   .fv-anim, .fv-orb, .fv-orb * { animation: none !important; }
 }

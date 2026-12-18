@@ -149,7 +149,7 @@ test.describe('Alarmas dentro de la app', () => {
 
   test('no suena si ya se atendió o si se apagó el aviso', async ({ page }) => {
     await open(page, '2026-12-14T09:01:00-05:00', { '/recordatorios': { items: [{ ...REMINDER, lastDoneDate: '2026-12-14' }, { ...REMINDER, id: 'r2', title: 'Silenciado', notify: false }] } });
-    await expect(page.getByRole('button', { name: /notificaciones: 1 pendiente/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /notificaciones: 1 aviso nuevo/ })).toBeVisible();
     await expect(page.getByText('¡Alarma Cumplida!')).toHaveCount(0);
   });
 

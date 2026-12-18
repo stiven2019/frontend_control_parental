@@ -92,24 +92,21 @@ self.addEventListener('notificationclick', (event) => {
     if (candidate.origin === self.location.origin) fullUrl = candidate.href;
   } catch (e) { /* se usa la ruta por defecto */ }
 
-  event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-      // 1. Si ya existe una ventana/pestaña abierta de la app, le damos foco y navegamos
-      for (const client of clientList) {
-        if ('focus' in client) {
-          return client.focus().then(() => {
-            if ('navigate' in client) {
-              return client.navigate(fullUrl);
-            }
-          });
-        }
-      }
-      // 2. Si la app o navegador estaban cerrados, abrimos una nueva ventana directamente en la ruta
-      if (self.clients.openWindow) {
-        return self.clients.openWindow(fullUrl);
-      }
-    })
-  );
+  const target = new URL(fullUrl);
+  const path = target.pathname + target.search;
+  event.waitUntil((async () => {
+    const clientList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    // 1. Si la app ya esta abierta: se trae al frente y se lleva a la ruta del aviso
+    const client = clientList.find((c) => new URL(c.url).origin === self.location.origin) || clientList[0];
+    if (client) {
+      try { await client.focus(); } catch (e) { /* algunos sistemas no permiten el foco */ }
+      // La propia app cambia de pagina (sirve aunque la ventana no este controlada por este service worker)
+      client.postMessage({ type: 'open-url', url: path });
+      return;
+    }
+    // 2. Si la app estaba cerrada, se abre directamente en la ruta
+    if (self.clients.openWindow) await self.clients.openWindow(fullUrl);
+  })());
 });
 
 // Al cerrar o descartar la notificación

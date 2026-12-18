@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
-import { STORAGE_ALBUM_SEEN_KEY } from '../context/AlarmContext';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { STORAGE_ALBUM_SEEN_KEY, useAlarm } from '../context/AlarmContext';
+import CollageSheet from '../components/CollageSheet';
 import AppLayout from '../components/AppLayout';
 import { LoadingState, EmptyState } from '../components/States';
 import { api, uploadFile, getFileUrl, getDirectMinioUrl, downloadAlbumZip } from '../api/client';
@@ -48,6 +50,11 @@ export default function Album() {
   const [modalImgError, setModalImgError] = useState(false);
   const [zipBusy, setZipBusy] = useState(false);
   const [filter, setFilter] = useState('todas');
+  const [collage, setCollage] = useState(null); // { title, photos, fileName }
+  const [notice, setNotice] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { refreshAlarms } = useAlarm();
+  const closeCollage = useCallback(() => setCollage(null), []);
 
   const load = async () => {
     try {
@@ -59,6 +66,7 @@ export default function Album() {
         const newest = list.reduce((m, p) => (p.createdAt && p.createdAt > m ? p.createdAt : m), '');
         localStorage.setItem(STORAGE_ALBUM_SEEN_KEY, newest || new Date().toISOString());
       } catch (_) { /* sin almacenamiento */ }
+      refreshAlarms();
     } catch (err) {
       console.error('Error cargando fotos del álbum:', err);
       setItems([]);
@@ -67,6 +75,36 @@ export default function Album() {
   };
 
   useEffect(() => { load(); }, []);
+
+  // Todas las fotos de cada semana de embarazo (sin importar el filtro), de la mas antigua a la mas nueva
+  const byWeek = useMemo(() => {
+    const map = new Map();
+    (items || []).forEach((p) => {
+      if (!p.weekNumber) return;
+      const key = String(p.weekNumber);
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(p);
+    });
+    map.forEach((list) => list.sort((a, b) => String(a.date || a.createdAt).localeCompare(String(b.date || b.createdAt))));
+    return map;
+  }, [items]);
+
+  const openCollage = useCallback((week, first) => {
+    const list = byWeek.get(String(week)) || [];
+    const photos = first ? [first, ...list.filter((p) => p.id !== first.id)] : list;
+    setCollage({ title: `Semana ${week}`, photos, fileName: `mi-bebe-semana-${week}` });
+  }, [byWeek]);
+
+  // Desde la notificacion del recuerdo: /album?foto=<id> abre la foto; con &collage=1, el collage de su semana
+  useEffect(() => {
+    const id = searchParams.get('foto');
+    if (!id || !items) return;
+    const photo = items.find((p) => String(p.id) === id);
+    if (!photo) setNotice('Ese recuerdo ya no está en tu álbum.');
+    else if (searchParams.get('collage') === '1' && (byWeek.get(String(photo.weekNumber)) || []).length > 1) openCollage(photo.weekNumber, photo);
+    else { setModalImgError(false); setSelected(photo); }
+    setSearchParams({}, { replace: true });
+  }, [searchParams, items, byWeek, openCollage, setSearchParams]);
 
   const handleDownloadZip = async () => {
     setZipBusy(true);
@@ -168,6 +206,7 @@ export default function Album() {
         ) : null}
       />
       {!isFamilyMember && <Fab open={showForm} onClick={() => setShowForm((v) => !v)} label="Agregar fotografía" />}
+      {notice && <p role="status" className="mb-4 p-3.5 rounded-[22px] bg-secondary-container text-on-secondary-container text-sm font-semibold">{notice}</p>}
       {!showForm && error && <p role="alert" className="mb-4 text-xs text-error font-body">{error}</p>}
 
       {isFamilyMember && (
@@ -178,6 +217,7 @@ export default function Album() {
       )}
 
       {!showForm && items.length > 0 && <MemoryCard />}
+      {collage && <CollageSheet open onClose={closeCollage} photos={collage.photos} title={collage.title} fileName={collage.fileName} />}
 
       {showForm && (
         <form onSubmit={handleSubmit} className="card mb-6 flex flex-col gap-4">
@@ -251,7 +291,14 @@ export default function Album() {
           const mosaic = g.photos.length >= 3;
           return (
             <section key={g.key} aria-label={g.title}>
-              <h2 className="font-display text-base font-semibold text-on-surface mb-2.5">{g.title}</h2>
+              <div className="flex items-center justify-between gap-3 mb-2.5">
+                <h2 className="font-display text-base font-semibold text-on-surface">{g.title}</h2>
+                {(byWeek.get(g.key) || []).length > 1 && (
+                  <button type="button" onClick={() => openCollage(g.key)} className="inline-flex items-center gap-1.5 min-h-10 px-4 rounded-full bg-white/85 border border-white text-sm font-semibold text-primary shadow-cloud-sm">
+                    <ModuleIcon name="image" className="w-4 h-4" /> Crear collage
+                  </button>
+                )}
+              </div>
               <div className={`grid gap-2.5 ${mosaic ? 'grid-cols-2 md:grid-cols-4 auto-rows-[120px] md:auto-rows-[150px]' : 'grid-cols-2 md:grid-cols-3'}`}>
                 {g.photos.map((p, idx) => {
                   const tint = CATEGORY_TINT[p.category] || CATEGORY_TINT.momento_especial;
@@ -362,6 +409,11 @@ export default function Album() {
                 </p>
               )}
               {selected.comment && <p className="font-body text-sm">{selected.comment}</p>}
+              {(byWeek.get(String(selected.weekNumber)) || []).length > 1 && (
+                <button type="button" onClick={() => { const p = selected; setSelected(null); openCollage(p.weekNumber, p); }} className="btn-primary mt-4">
+                  Ver collage de la semana {selected.weekNumber}
+                </button>
+              )}
               <div className="flex gap-3 mt-4">
                 <button type="button" onClick={() => setSelected(null)} className="btn-secondary">Cerrar</button>
                 {isOwner && (

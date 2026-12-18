@@ -1,10 +1,13 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  // Solo rutas internas de la app: nunca otro sitio
+  const from = typeof location.state?.from === "string" && /^\/(?![/\\])/.test(location.state.from) ? location.state.from : "/inicio";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -17,7 +20,7 @@ export default function Login() {
     setLoading(true);
     try {
       await login(email, password);
-      navigate("/inicio");
+      navigate(from, { replace: true });
     } catch (err) {
       setError(err.message);
     } finally {

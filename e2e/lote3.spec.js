@@ -65,7 +65,7 @@ test('configuración inicial: paso anunciado y campos con etiqueta', async ({ pa
 test('controles médicos: próxima cita, filtros e historial', async ({ page }) => {
   await checkPage(page, '/controles', (p) => p.getByText('Centro de salud de prueba').first());
   // La campana anuncia cuántas alertas hay (antes solo decía "Alarmas y notificaciones")
-  const bell = page.getByRole('button', { name: /^Alarmas y notificaciones: \d+ pendientes?$/ });
+  const bell = page.getByRole('button', { name: /^Alarmas y notificaciones: \d+ avisos? nuevos?$/ });
   await expect(bell).toBeVisible();
   await expect(bell).toHaveAttribute('aria-expanded', 'false');
   await expect(page.getByRole('button', { name: /Eliminar/ }).first()).toBeVisible();

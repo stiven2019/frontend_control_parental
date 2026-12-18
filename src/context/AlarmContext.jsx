@@ -25,6 +25,9 @@ import {
 const STORAGE_PREFS_KEY = 'mibebe_alarm_prefs';
 const STORAGE_ACK_KEY = 'mibebe_alarm_acknowledged';
 export const STORAGE_ALBUM_SEEN_KEY = 'mibebe_album_seen';
+const STORAGE_BELL_SEEN_KEY = 'mibebe_bell_seen';
+// Los datos se piden al servidor como maximo una vez por minuto; las alarmas se revisan cada 12 s con lo ya descargado
+const DATA_TTL_MS = 60 * 1000;
 
 const DEFAULT_PREFS = {
   soundEnabled: true,
@@ -35,6 +38,15 @@ const DEFAULT_PREFS = {
 
 // Identifica una alarma concreta: un medicamento puede tener varias tomas el mismo día
 const eventKey = (prefix, e) => `${prefix}_${e.type}_${e.id}_${e.date}_${e.time || 'allday'}`;
+
+// Avisos de la campanita ya vistos hoy (al abrirla o al cerrar la alerta)
+function loadBellSeen() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_BELL_SEEN_KEY) || 'null');
+    if (saved?.day === todayStr(new Date()) && Array.isArray(saved.keys)) return new Set(saved.keys);
+  } catch { /* sin almacenamiento */ }
+  return new Set();
+}
 
 const AlarmContext = createContext(null);
 
@@ -56,6 +68,24 @@ export function AlarmProvider({ children }) {
 
   // Lista consolidada de eventos próximos para el panel
   const [upcomingEvents, setUpcomingEvents] = useState([]);
+  const [bellSeen, setBellSeen] = useState(loadBellSeen);
+  const bellDayRef = useRef(todayStr(new Date()));
+  const dataRef = useRef({ at: 0, reminders: [], medications: [], controls: [], albumNews: null });
+
+  const markEventsSeen = useCallback((items) => {
+    const list = (items || []).filter(Boolean);
+    if (!list.length) return;
+    setBellSeen((prev) => {
+      const day = todayStr(new Date());
+      // Al cambiar de dia se empieza de cero
+      const next = new Set(bellDayRef.current === day ? prev : []);
+      bellDayRef.current = day;
+      list.forEach((e) => next.add(eventKey('bell', e)));
+      try { localStorage.setItem(STORAGE_BELL_SEEN_KEY, JSON.stringify({ day, keys: [...next] })); } catch { /* sin almacenamiento */ }
+      return next;
+    });
+  }, []);
+  const unseenCount = upcomingEvents.filter((e) => !bellSeen.has(eventKey('bell', e))).length;
 
   // Permiso de notificaciones del sistema
   const [hasNotificationPermission, setHasNotificationPermission] = useState(
@@ -255,13 +285,14 @@ export function AlarmProvider({ children }) {
     if (activeAlarm) {
       // Silenciar el aviso anticipado no apaga la alarma de la hora exacta
       if (!activeAlarm.isUpcoming) saveAcknowledged(eventKey('ack', activeAlarm));
+      markEventsSeen([activeAlarm]);
       // "Quitar alarma": el recordatorio se cierra y queda en el calendario como evento pasado
       if (activeAlarm.type === 'recordatorio' && activeAlarm.isDueNow && !String(activeAlarm.id).startsWith('test_')) {
         api.dismissReminder(activeAlarm.id, activeAlarm.date).catch(() => {});
       }
       setActiveAlarm(null);
     }
-  }, [activeAlarm, stopTitleFlashing]);
+  }, [activeAlarm, stopTitleFlashing, markEventsSeen]);
 
   // Posponer alarma por X minutos (por defecto 5 minutos)
   const snoozeAlarm = useCallback((minutes = 5) => {
@@ -273,9 +304,10 @@ export function AlarmProvider({ children }) {
     if (activeAlarm) {
       const wakeTime = Date.now() + minutes * 60 * 1000;
       saveAcknowledged(eventKey('snooze', activeAlarm), wakeTime);
+      markEventsSeen([activeAlarm]);
       setActiveAlarm(null);
     }
-  }, [activeAlarm, stopTitleFlashing]);
+  }, [activeAlarm, stopTitleFlashing, markEventsSeen]);
 
   // Completar acción asociada (ej. marcar medicamento como tomado o recordatorio completado)
   const completeAlarmAction = useCallback(async (alarm) => {
@@ -298,8 +330,9 @@ export function AlarmProvider({ children }) {
     }
 
     saveAcknowledged(eventKey('ack', target));
+    markEventsSeen([target]);
     setActiveAlarm(null);
-  }, [activeAlarm, stopTitleFlashing]);
+  }, [activeAlarm, stopTitleFlashing, markEventsSeen]);
 
   // Función para probar la alarma de inmediato
   const testAlarm = useCallback(() => {
@@ -379,7 +412,7 @@ export function AlarmProvider({ children }) {
   }, []);
 
   // Chequeo de alarmas y sincronización de eventos próximos
-  const checkAlarms = useCallback(async () => {
+  const checkAlarms = useCallback(async ({ refresh = false } = {}) => {
     if (!user) return;
 
     try {
@@ -391,16 +424,34 @@ export function AlarmProvider({ children }) {
         try { localStorage.setItem(STORAGE_ALBUM_SEEN_KEY, albumSeen); } catch (_) { /* sin almacenamiento */ }
       }
 
-      const [remindersRes, medsRes, controlsRes, albumRes] = await Promise.allSettled([
-        api.listReminders(),
-        api.listMedications(),
-        api.listControls(),
-        api.getAlbumNews(albumSeen),
-      ]);
-
-      const reminders = remindersRes.status === 'fulfilled' ? remindersRes.value.items || [] : [];
-      const medications = medsRes.status === 'fulfilled' ? medsRes.value.items || [] : [];
-      const controls = controlsRes.status === 'fulfilled' ? controlsRes.value.items || [] : [];
+      const cache = dataRef.current;
+      const stale = cache.userId !== user.id || Date.now() - cache.at > DATA_TTL_MS;
+      if (cache.pending && !refresh) {
+        // Ya hay una consulta en curso: se espera esa en vez de repetirla
+        await cache.pending;
+      } else if (refresh || stale) {
+        const pending = Promise.allSettled([
+          api.listReminders(),
+          api.listMedications(),
+          api.listControls(),
+          api.getAlbumNews(albumSeen),
+        ]);
+        cache.pending = pending;
+        const [remindersRes, medsRes, controlsRes, albumRes] = await pending;
+        const previous = cache.userId === user.id ? cache : { reminders: [], medications: [], controls: [], albumNews: null };
+        // Si una consulta falla se conserva lo ultimo que llego
+        const keep = (res, old) => (res.status === 'fulfilled' ? res.value.items || [] : old);
+        dataRef.current = {
+          userId: user.id,
+          at: Date.now(),
+          pending: null,
+          reminders: keep(remindersRes, previous.reminders),
+          medications: keep(medsRes, previous.medications),
+          controls: keep(controlsRes, previous.controls),
+          albumNews: albumRes.status === 'fulfilled' ? albumRes.value : previous.albumNews,
+        };
+      }
+      const { reminders, medications, controls } = dataRef.current;
 
       const now = new Date();
       const today = todayStr(now);
@@ -409,10 +460,11 @@ export function AlarmProvider({ children }) {
       const upcoming = [];
       const events = [];
 
-      const albumNews = albumRes.status === 'fulfilled' ? albumRes.value : null;
+      const { albumNews } = dataRef.current;
       if (albumNews && albumNews.count > 0) {
         upcoming.push({
-          id: 'album_news',
+          // El numero en el id: si llegan mas fotos, el aviso vuelve a contar como nuevo
+          id: `album_news_${albumNews.count}`,
           type: 'album',
           icon: '+',
           title: 'Nuevos recuerdos en el álbum',
@@ -550,18 +602,18 @@ export function AlarmProvider({ children }) {
       console.warn('Web Worker no soportado, usando fallback setInterval:', err);
     }
 
-    // Chequeo inicial
+    // Chequeo inicial (si los datos tienen menos de un minuto, se usan esos)
     checkAlarms();
 
-    // Fallback de intervalo en hilo principal
-    const mainInterval = setInterval(() => {
+    // Respaldo en el hilo principal solo si el Web Worker no se pudo crear
+    const mainInterval = worker ? null : setInterval(() => {
       checkAlarms();
-    }, 20000);
+    }, 12000);
 
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         unlockAudio();
-        checkAlarms();
+        checkAlarms({ refresh: true });
       }
     };
 
@@ -583,7 +635,7 @@ export function AlarmProvider({ children }) {
     window.addEventListener('keydown', onUserInteraction);
 
     return () => {
-      clearInterval(mainInterval);
+      if (mainInterval) clearInterval(mainInterval);
       if (worker) {
         worker.postMessage({ action: 'stop_check' });
         worker.postMessage({ action: 'stop_alarm_pulse' });
@@ -620,7 +672,9 @@ export function AlarmProvider({ children }) {
         isPushSupported: isPushSupported(),
         isIOS: isIOS(),
         isStandalone: isStandalone(),
-        refreshAlarms: checkAlarms,
+        refreshAlarms: () => checkAlarms({ refresh: true }),
+        unseenCount,
+        markEventsSeen,
       }}
 
     >
