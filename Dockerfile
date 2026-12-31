@@ -25,10 +25,7 @@ RUN pnpm run build
 # ==========================================
 FROM nginx:1.27-alpine AS runner
 
-# Variables para envsubst
-ENV NGINX_ENVSUBST_FILTER="BACKEND_URL|NGINX_LOCAL_RESOLVERS"
-# La imagen de nginx lee los DNS del contenedor y los deja en NGINX_LOCAL_RESOLVERS
-ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS="1"
+# Direccion del backend (se sustituye en la plantilla de nginx al arrancar)
 ENV BACKEND_URL="http://backend:4000"
 
 # Copiar aplicación compilada
@@ -36,6 +33,10 @@ COPY --from=builder /app/dist /usr/share/nginx/html
 
 # Copiar configuración como plantilla
 COPY nginx.conf /etc/nginx/templates/default.conf.template
+
+# Filtro de envsubst y DNS del contenedor (nginx ignora el script si no es ejecutable)
+COPY docker/16-mibebe-env.envsh /docker-entrypoint.d/16-mibebe-env.envsh
+RUN chmod +x /docker-entrypoint.d/16-mibebe-env.envsh
 
 # Exponer HTTP
 EXPOSE 80
