@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "co.cartesoft.mibebe",
+      "sha256_cert_fingerprints": ["58:CE:9D:DE:AF:69:80:F1:89:95:BC:CA:9C:DD:94:5B:F1:C6:4D:3B:38:FB:4A:52:79:A7:13:4F:AB:F6:21:A7"]
+    }
+  }
+]
