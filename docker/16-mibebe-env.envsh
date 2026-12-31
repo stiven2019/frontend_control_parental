@@ -1,0 +1,13 @@
+#!/bin/sh
+# Prepara las variables de la plantilla de nginx justo antes de 20-envsubst-on-templates.sh.
+# Se fijan aqui y no con ENV en el Dockerfile porque el entorno del despliegue puede conservar
+# valores de una version anterior y pisarlos: nginx recibiria "${NGINX_LOCAL_RESOLVERS}" sin
+# sustituir y no arrancaria.
+
+export NGINX_ENVSUBST_FILTER="BACKEND_URL|NGINX_LOCAL_RESOLVERS"
+
+# DNS del contenedor (en una red de Docker es 127.0.0.11). Las IPv6 van entre corchetes.
+if [ -z "${NGINX_LOCAL_RESOLVERS:-}" ]; then
+    NGINX_LOCAL_RESOLVERS=$(awk '$1=="nameserver" {printf "%s%s", sep, ($2 ~ /:/ ? "[" $2 "]" : $2); sep=" "}' /etc/resolv.conf)
+fi
+export NGINX_LOCAL_RESOLVERS="${NGINX_LOCAL_RESOLVERS:-127.0.0.11}"
