@@ -205,6 +205,9 @@ export const api = {
     if (data?.token) setToken(data.token);
     return data;
   },
+  // Cambio de contraseña con sesión: código de 6 caracteres por correo (vence en 60 s)
+  requestChangePasswordCode: () => request('/auth/change-password/request-code', { method: 'POST', body: {} }),
+  verifyChangePasswordCode: (code) => request('/auth/change-password/verify-code', { method: 'POST', body: { code } }),
   requestPasswordResetEmail: (payload) => request('/auth/forgot-password-email', { method: 'POST', body: payload, auth: false }),
   requestPasswordResetWhatsApp: (payload) => request('/auth/forgot-password-whatsapp', { method: 'POST', body: payload, auth: false }),
   resetPassword: (payload) => request('/auth/reset-password', { method: 'POST', body: payload, auth: false }),

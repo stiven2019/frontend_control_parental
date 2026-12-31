@@ -26,7 +26,9 @@ RUN pnpm run build
 FROM nginx:1.27-alpine AS runner
 
 # Variables para envsubst
-ENV NGINX_ENVSUBST_FILTER="BACKEND_URL"
+ENV NGINX_ENVSUBST_FILTER="BACKEND_URL|NGINX_LOCAL_RESOLVERS"
+# La imagen de nginx lee los DNS del contenedor y los deja en NGINX_LOCAL_RESOLVERS
+ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS="1"
 ENV BACKEND_URL="http://backend:4000"
 
 # Copiar aplicación compilada

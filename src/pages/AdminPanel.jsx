@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, useMemo } from 'react';
 import { formatInAppTz, nowInAppTzForInput, APP_TZ } from '../utils/dates';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api/client';
+import PasswordCodeGate from '../components/PasswordCodeGate';
 import { useAuth } from '../context/AuthContext';
 import { LoadingState } from '../components/States';
 import AdminActivityTab from '../components/admin/AdminActivityTab';
@@ -111,6 +112,7 @@ export default function AdminPanel() {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
+  const [changeToken, setChangeToken] = useState(null);
 
   useEffect(() => {
     if (user) {
@@ -422,7 +424,9 @@ export default function AdminPanel() {
       const res = await api.changePassword({
         currentPassword: passwordForm.currentPassword,
         newPassword: passwordForm.newPassword,
+        changeToken,
       });
+      setChangeToken(null);
       showToast(res?.message || 'Contraseña actualizada con éxito.');
       setPasswordForm({
         currentPassword: '',
@@ -431,6 +435,7 @@ export default function AdminPanel() {
       });
     } catch (err) {
       showToast(err.message || 'Error al actualizar la contraseña.', 'error');
+      if (/c[oó]digo/i.test(err.message || '')) setChangeToken(null);
     } finally {
       setChangingPassword(false);
     }
@@ -1751,6 +1756,7 @@ export default function AdminPanel() {
                   </div>
 
                   <form onSubmit={handleChangePassword} className="space-y-4">
+                    <PasswordCodeGate changeToken={changeToken} onVerified={setChangeToken}>
                     <div>
                       <label className="block text-xs font-bold text-on-surface mb-1.5">
                         Contraseña Actual *
@@ -1844,6 +1850,7 @@ export default function AdminPanel() {
                       <span><ModuleIcon name={changingPassword ? 'hourglass' : 'lock'} className="w-5 h-5" /></span>
                       <span>{changingPassword ? 'Actualizando Contraseña...' : 'Actualizar Contraseña'}</span>
                     </button>
+                    </PasswordCodeGate>
                   </form>
                 </div>
               </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import PasswordCodeGate from '../components/PasswordCodeGate';
 import { useNavigate, Link } from 'react-router-dom';
 import AppLayout from '../components/AppLayout';
 import { ClayIcon } from '../components/ui';
@@ -244,6 +245,7 @@ function EditProfileForm({ user, refreshUser }) {
 function PrivacySection({ logout, navigate }) {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [changeToken, setChangeToken] = useState(null);
   const [msg, setMsg] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
@@ -253,12 +255,14 @@ function PrivacySection({ logout, navigate }) {
     e.preventDefault();
     setMsg('');
     try {
-      await api.changePassword({ currentPassword, newPassword });
+      await api.changePassword({ currentPassword, newPassword, changeToken });
       setMsg('Contraseña actualizada correctamente.');
       setCurrentPassword('');
       setNewPassword('');
+      setChangeToken(null);
     } catch (err) {
       setMsg(err.message);
+      if (/c[oó]digo/i.test(err.message || '')) setChangeToken(null);
     }
   };
 
@@ -281,10 +285,12 @@ function PrivacySection({ logout, navigate }) {
     <div className="flex flex-col gap-4">
       <form onSubmit={changePassword} className="card flex flex-col gap-4">
         <h3 className="font-display text-lg font-semibold">Cambiar contraseña</h3>
-        <div><label htmlFor="prf-contrasena-actual" className="field-label">Contraseña actual</label><input id="prf-contrasena-actual" type="password" required className="input-field" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} /></div>
-        <div><label htmlFor="prf-nueva-contrasena" className="field-label">Nueva contraseña</label><input id="prf-nueva-contrasena" type="password" required className="input-field" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} /></div>
+        <PasswordCodeGate changeToken={changeToken} onVerified={(t) => { setMsg(''); setChangeToken(t); }}>
+          <div><label htmlFor="prf-contrasena-actual" className="field-label">Contraseña actual</label><input id="prf-contrasena-actual" type="password" required className="input-field" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} /></div>
+          <div><label htmlFor="prf-nueva-contrasena" className="field-label">Nueva contraseña</label><input id="prf-nueva-contrasena" type="password" required className="input-field" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} /></div>
+          <button type="submit" className="btn-secondary">Actualizar contraseña</button>
+        </PasswordCodeGate>
         {msg && <p className="font-body text-sm text-on-surface-variant" role="status">{msg}</p>}
-        <button type="submit" className="btn-secondary">Actualizar contraseña</button>
       </form>
 
       <div className="card">
